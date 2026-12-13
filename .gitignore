@@ -1,0 +1,15 @@
+*.exe
+*.dll
+*.pdb
+*.o
+*.obj
+RetroDOS.ini
+engines/*.exe
+engines/*.log
+saves/*
+!saves/.gitkeep
+GAME/*/*
+!GAME/*/PUT-GAME-FILES-HERE.txt
+Info/*.jpg
+Info/*.png
+*.log

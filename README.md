@@ -1,121 +1,95 @@
 # RetroDOS (CHT)
 
-繁體中文 DOS 遊戲原生重編譯選單——單一入口：偵測你可支援的遊戲目錄，左側清單、右側封面與介紹，**F1 說明、F2 逐款設定**，也可直接啟動 `RetroDOS -PAL`。
+繁體中文 DOS 遊戲選單與啟動前端：偵測你自己放好的遊戲目錄，
+左側清單、右側封面與介紹，F1 說明、F2 逐款設定、F3 語言、
+F5 重新掃描，也可直接啟動（例如 `RetroDOS -PAL`）。
 
-> **本專案是轉換／啟動工具，不含任何遊戲資產、ROM 或封面圖檔。** 所有遊戲檔案請自備合法取得的副本，放進 `GAME\<代號>\`。
+> 本 repo 只放程式碼與文件，不含任何遊戲、BIOS、ROM、封面或
+> 執行檔。所有遊戲檔案請自備合法取得的副本，放進 `GAME\<代號>\`
+> （例如 `GAME\PAL\`），放好按 F5 重新掃描。
 
-## ★ 最大賣點：仙劍奇俠傳 MIDI 已開啟
+## 目前功能
 
-《仙劍奇俠傳》原版 DOS 檔案裡其實藏著完整的 MIDI 資源（`MIDI.MKF`）與 MPU-401 驅動（`MPU401.DRV`），只是當年多數人只聽過 RIX／OPL FM。RetroDOS 把它喚醒了：
-
-1. 遊戲放 `GAME\PAL\`；
-2. 選單選仙劍奇俠傳，按 **F2**，音樂來源選 **MIDI 外接音源**；
-3. F2 的 MIDI 輸出裝置選你的硬體音源（例如 **Roland SC-8850**，USB MIDI 連接）；
-4. 啟動遊戲——原版 MIDI OUT 經 MPU-401 轉發到外接音源輸出。
-
-2026-12-13 已由USB MIDI搭配 SC-8850 實機確認聽到。對話停頓時的掛音與 tempo 平滑（MIDI scheduler）的缺點未處理。
-
-同樣支援 MIDI 外接音源的還有坦克大決戰、美少女夢工場2（GM／MT-32）等；F2 選好音樂來源與裝置即可，缺裝置會自動降級 OPL，不改原始遊戲檔案（設定以 overlay 合成）。但遊戲細節未能校正
-
-## 功能
-
-- **選單**：只顯示偵測到的遊戲；打字搜尋（英文代號或中文名）、PgUp/PgDn／滑鼠滾輪翻頁、Home/End；未偵測到的遊戲在搜尋時以灰字提示放置位置。
-- **F1 說明**：操作、金手指、濾鏡、目錄擺放、支援清單（暫停款標註「暫停」）。
-- **F2 逐款設定（一頁式）**：音樂來源（自動／OPL FM／MIDI 外接／Sound Blaster，缺裝置自動降級）、MIDI 輸出裝置、OPL 音色、濾鏡、手把、金手指、**滑鼠（全部遊戲預設開啟，可逐款關閉）**、原版 SETUP 入口；設定存 `RetroDOS.ini`，不修改原始遊戲檔案。
-- **畫面**：預設 4:3（1280×960），速度校準為原版正確速度。
+- **選單**：只列出偵測到的遊戲；打字搜尋中文名或代號、
+  PgUp/PgDn 翻頁；標「暫停」的遊戲目前不能玩，
+  「缺媒體」表示尚未放入檔案。
+- **F2 逐款設定**：音樂來源、MIDI 輸出／輸入裝置、OPL 音色、
+  濾鏡、手把、滑鼠、金手指等，存 `RetroDOS.ini`，
+  不修改原始遊戲檔案。天使帝國 1/2 滑鼠預設開啟，
+  可在 F2 逐款關閉。
+- **畫面**：嚴格 4:3（預設 1280×960），Alt+Enter 全螢幕，
+  遊戲中 F11 切換濾鏡（Original / xBRZ / hqx / Super Eagle /
+  CRT / ScaleFX）。
+- **金手指**：CAPS LOCK 無敵＋MP 回滿、F12 資源／金錢全滿
+  （支援的遊戲才有效），可在 F2 逐款開關。
+- **手把與滑鼠**：XInput 手把依各遊戲原版操作語意映射；
+  滑鼠依遊戲類型使用原版 INT 33h 或增強控制。
 - **存檔**：統一在 `saves\<代號>\`，與遊戲目錄分離。
 
-## 濾鏡
+## 仙劍奇俠傳（SDLPAL 外部引擎）
 
-遊戲中按 **F10**（或手把 **RB**）循環切換，F2 也可設定起始濾鏡：
+《仙劍奇俠傳》預設以 SDLPAL 引擎啟動（外部程式
+`engines\sdlpal.exe`，玩家自備合法遊戲檔案放 `GAME\PAL\`，
+存檔在 `saves\PAL\`）。F2 可選 MIDI 輸出裝置與 MIDI 模式
+（GS 預設／GM／MT-32 實驗），把原版 MIDI 送到外接音源
+（例如 Roland SC-8850）；手把 A 確認、B 選單、
+RT 無敵＋MP 回滿、LT 金錢全滿，CAPS LOCK／F12 同樣有效。
+F2 也可切回 RetroDOS 自己的 pal1 引擎，兩邊存檔不互通。
 
-`Original → xBRZ → hqx → Super Eagle → CRT → ScaleFX`
+SDLPAL 本體不在本 repo 內：`docs-sdlpal/` 放的是套用在
+SDLPAL 上游（commit `df63844`）的三個 RetroDOS 整合 patch
+（`retrodos-sdlpal.patch`：嚴格 4:3 與 F11 濾鏡／CAPS・F12
+金手指／依名稱選 MIDI 裝置、Xbox 手把語意映射與 RT/LT
+金手指、WinMM SysEx GS reset 修正與 GS/GM/MT-32 模式），
+以及 SDLPAL 的 GPL-3.0 `LICENSE` 與 `AUTHORS.md`。
+感謝 Wei Mingzhi 與 SDLPAL 團隊多年維護，讓仙劍活到今天；
+本專案的 F2 設定、音樂 fallback、存檔分離等經驗層也深受
+SDLPAL 啟發。SDLPAL 為 GPL-3.0，整合 patch 同以 GPL-3.0
+提供；RetroDOS 前端本身為 MIT（見 `LICENSE`）。
 
-GPU shader 渲染，CPU fallback。像素原味到平滑放大任選。
+## 支援遊戲
 
-## 金手指
-
-藏在手把扳機與鍵盤上，F2 可逐款開關：
-
-- **RT／CAPS LOCK**：無敵（HP/MP 回滿，逐款實作程度見下表備註）。
-- **LT／F8**：資源全滿（金錢全滿、經驗恰升一級）。
-- 部分遊戲改用原版內建秘籍自動化（例如天使帝國一鍵清關、美少女夢工場神秘商店）。
-- 尚未定位金手指的遊戲誠實顯示 no-op，不假裝有效。
-
-## 手把
-
-XInput 手把，逐款先查原版手冊／攻略的鍵盤定義，再掃描驗證定案映射（不用猜的）：Esc 多半是選單鍵而非取消；確認鍵放 Y 手感較好；Select=Esc、RB=濾鏡、RT/LT=金手指。滑鼠預設開啟：點地圖移動（像世紀帝國），不是滑鼠當方向鍵。
-
-## 支援遊戲（21 款）
-
-| 代號 | 遊戲 | 狀態 |
-|---|---|---|
-| RICH2 | 大富翁2 | 可玩 |
-| SWDA | 軒轅劍外傳 楓之舞 | 可玩 |
-| SWD2 | 軒轅劍貳 | 可玩（可通關） |
-| YMD | 妖魔道 | 可玩 |
-| PEVIL | 魔道子 | 可玩（動畫音樂完整） |
-| EVILAND | 邪神大地 | 暫停 |
-| DOR | 失落的封印 | 可玩 |
-| DFORCE | 光明戰史 | 暫停 |
-| MG1 | 魔神戰記1 | 可玩 |
-| MG2 | 魔神戰記2 | 可玩（金手指未定位） |
-| DIF | 雷射坦克 | 可玩 |
-| AIR | 爆笑出擊 | 可玩 |
-| DIF2 | 幻象雷電 | 可玩（Alt 射擊，標題 Enter 兩次開始） |
-| PM2 | 美少女夢工場2 | 暫停 |
-| PM | 美少女夢工場 | 暫停 |
-| ANGEL | 天使帝國 | 暫停 |
-| BATTLEEU | 坦克大決戰 | 暫停（MIDI 佳） |
-| FD | 炎龍騎士團 | 可玩 |
-| PAL | 仙劍奇俠傳 | 可玩（★ MIDI 已開啟） |
-| MAGIC | 魔法世紀 | 可玩 |
-| MAGIC2 | 魔法世紀2 | 可玩 |
-
-「暫停」= 保留在選單、暫停開發，不刪除。曾用波斯王子2驗證 RetroDOS 的 MIDI 支援（SC-8850 與 Windows 輸出皆正常），紀錄保留於此。
+選單目前涵蓋：大富翁2、軒轅劍外傳 楓之舞、軒轅劍貳、妖魔道、
+魔道子、邪神大地（暫停）、失落的封印、光明戰史（暫停）、
+魔神戰記1/2、雷射坦克、爆笑出擊、幻象雷電、美少女夢工場（暫停）、
+美少女夢工場2（暫停）、天使帝國、天使帝國2、坦克大決戰、炎龍騎士團、
+炎龍騎士團2、仙劍奇俠傳、魔法世紀、魔法世紀2、
+聊齋誌異之幽谷傳奇、四川省3 天府之國、魔武王、RS-2、
+魔法公主大冒險、拂曉攻擊、三國志武將爭霸2、
+大航海時代、大航海時代2（台版 DOS，FM 音樂，
+原版密碼畫面照常輸入）、三國志3、三國志4威力加強版、
+倚天屠龍記。各款狀態以選單與 F1 說明為準。
 
 ## 目錄擺放
 
 ```
-RetroDOS.exe  SDL3.dll  RetroDOS.ini（產生）  README.md
-GAME\<代號>\     你的遊戲檔案（目錄名即代號，如 GAME\PAL\）
-Info\<代號>.jpg  封面（自備）、Info\<代號>.ini 介紹
-engines\         各遊戲引擎 exe（build.bat 產生）
-saves\<代號>\    統一存檔
+RetroDOS.exe            前端（自行建置或取得）
+GAME\<代號>\            你的遊戲檔案（目錄名即代號）
+Info\<代號>.jpg/.ini    封面與介紹（自備）
+engines\                各遊戲引擎（自行建置；含 sdlpal.exe）
+saves\<代號>\           統一存檔
 ```
 
-根目錄保持收斂；不要把更新包解壓進 `GAME\`（同名引擎 exe 會覆蓋 DOS 主程式，前端有 PE 影子偵測防呆）。
+## 原始碼
 
-## 給想修改的人（本專案的主要目的）
+- `src/RetroDOS.cpp`：選單前端（偵測、F1/F2/F3、設定、啟動、
+  SDLPAL 外部引擎整合）。
+- `gamedb/`：遊戲資料庫 schema、資料與驗證／產生工具。
+- `docs/`：各次更新的技術筆記（含天使滑鼠與 PSP 終止處理）。
+- `docs-sdlpal/`：SDLPAL 整合 patch、GPL-3.0 LICENSE、AUTHORS。
 
-這個專案公開出來，主要是讓其他高手拿去改、拿去接手，不必從零開始：
+各遊戲引擎 runtime 原始碼不在本 repo 範圍內。
 
-- **架構分層清楚**：`src/RetroDOS.cpp` 是選單前端（偵測、F1/F2、設定、啟動）；`engines-src/<遊戲>/runtime/` 是每款遊戲的原生重編譯 runtime（cpu/interp/dos/machine/sound/filters 分檔），一款一個資料夾，互不干擾，想改哪款就進哪款。
-- **新增一款遊戲**：複製任一 `engines-src/` 資料夾改名，調整 `main.c` 的入口程式與環境變數前綴、`machine.c` 的畫面／輸入映射，在前端 `g_games` 表加一行（代號、中文名、偵測檔、引擎名），`build.bat` 加一行編譯即可。
-- **共用經驗都在 runtime 裡**：DOS 服務、EMS/XMS、VGA planar／chain-4、OPL 合成、MPU-401 MIDI 轉發與 scheduler、手把語意映射、金手指、六種濾鏡、pacing 校準——這些是多款遊戲一路踩坑累積的，歡迎直接沿用或改進。
-- **設定介面固定**：前端以環境變數（`<代號>_FILTER`、`<代號>_GOD`、`RETRODOS_MIDI_DEVICE`、`RETRODOS_MOUSE` 等）把 F2 設定傳給引擎，新引擎照這個介面接就自動有 F2。
-- **授權寬鬆**：MIT，改完可以自由分享；若有大德修好了暫停款（邪神大地、光明戰史、美少女夢工場、天使帝國、坦克大決戰）或新增了遊戲，歡迎回饋。請維持原則：不含遊戲資產、使用者自備合法副本、致謝前人。
+## 致謝
 
-## 建置
-
-需要 [zig](https://ziglang.org/) 與 SDL3 Windows 開發包（`SDL3-3.2.10/x86_64-w64-mingw32`，放專案旁或改 `build.bat` 內的 `SDL3DIR`）：
-
-```
-build.bat
-```
-
-產生 `RetroDOS.exe` 與 `engines\*.exe`。前端原始碼 `src/RetroDOS.cpp`；各遊戲引擎原始碼在 `engines-src\<遊戲>\runtime\`（原生重編譯 runtime，執行時讀你自備的遊戲檔案）。
-
-## 致謝前人
-
-- **SDLPAL 團隊（Wei Mingzhi 等）**——F2 一頁式設定、音樂來源 fallback、資源簽章偵測、語意輸入、存檔分離等經驗層概念借鑑自 SDLPAL 十年來的成果；未複製其 GPL 程式碼，謝謝你們讓仙劍活到今天。
-- **karmasugar**（rusty-bin，MIT）——原生重編譯的起點。
-- **otya128**（otvdm）——MIDI 裝置選擇的啟發。
-- **MANA**——32X 重編譯先行者，分享模式的榜樣。
-- SDL 團隊（SDL3，zlib）、stb_truetype（public domain/MIT）。
-
-各遊戲為原廠著作，權利歸原權利人；本專案為非商業保存研究，與原廠無關聯、無背書。
+這是許多前人成果的組合，不是單一作者的功勞：SDLPAL 團隊、
+karmasugar（rusty-bin，MIT）、otya128（otvdm）、SDL 團隊等。
+維護能力有限，歡迎使用者互相幫忙、回饋修正。
+各遊戲為原廠著作，權利歸原權利人；本專案為非商業保存研究，
+與原廠無關聯、無背書。
 
 ## 授權
 
-本專案程式碼 MIT（見 `LICENSE`）。第三方：SDL3 zlib、stb_truetype public domain/MIT。
+RetroDOS 前端程式碼 MIT（見 `LICENSE`）。
+`docs-sdlpal/` 內的 patch 與 SDLPAL 文件為 GPL-3.0
+（見 `docs-sdlpal/LICENSE`）。

@@ -1,0 +1,884 @@
+From b77bcc6e2c61fe52ae2536d2ab3f553e041f92f0 Mon Sep 17 00:00:00 2001
+From: JoeZ <joez.goods@gmail.com>
+Date: Tue, 15 Dec 2026 14:46:21 +0000
+Subject: [PATCH 1/3] RetroDOS fork: strict 4:3 coffee sides, F11 filter,
+ CAPS/F12 cheats, MIDI by name
+
+- Default window 1280x960, texture aspect 640x480 (strict 4:3);
+  side bars coffee RGB 26,17,11 in renderer/GPU/GLSL paths.
+- F11 cycles GPU filter crt/none/cartoon/reverse at runtime;
+  system messages go to the window Title only (~2s marquee).
+- CAPS LOCK god mode (party HP/MP refilled), F12 cash max,
+  using native gpGlobals state.
+- Win32 native MIDI selects device by name substring
+  (default USB MIDI), numeric index still works, fallback
+  to Windows default with a log line.
+- Defaults: EnableGPU=1, Filter=crt, Music=MIDI.
+  Default changes are intentional for the RetroDOS fork and
+  called out here per AGENTS.md; saved configs keep working.
+
+Assisted-by: Muse:Muse-Spark
+---
+ input.c               | 15 +++++++++
+ main.c                |  2 +-
+ palcfg.c              |  8 ++---
+ retrodos.c            | 78 +++++++++++++++++++++++++++++++++++++++++++
+ retrodos.h            | 15 +++++++++
+ unix/pal_config.h     |  9 +++--
+ video.c               | 20 ++++++++---
+ video_glsl.c          |  1 +
+ video_gpu.c           | 57 +++++++++++++++++++++++++++++++
+ win32/native_midi.cpp | 40 +++++++++++++++++++---
+ win32/pal_config.h    |  9 +++--
+ win32/sdlpal.vcxproj  |  1 +
+ 12 files changed, 236 insertions(+), 19 deletions(-)
+ create mode 100644 retrodos.c
+ create mode 100644 retrodos.h
+
+diff --git a/input.c b/input.c
+index 65577a2..4337ccf 100644
+--- a/input.c
++++ b/input.c
+@@ -20,6 +20,7 @@
+ //
+ 
+ #include "main.h"
++#include "retrodos.h"
+ #include <math.h>
+ 
+ volatile PALINPUTSTATE   g_InputState;
+@@ -411,6 +412,20 @@ PAL_KeyboardEventFilter(
+       {
+          VIDEO_SaveScreenshot();
+       }
++      /* RetroDOS fork keys: F11 filter, CAPS god, F12 cash.
++       * Messages go to the window Title only. */
++      else if (lpEvent->key.keysym.sym == SDLK_F11)
++      {
++         RETRO_CycleFilter();
++      }
++      else if (lpEvent->key.keysym.sym == SDLK_CAPSLOCK)
++      {
++         RETRO_ToggleGod();
++      }
++      else if (lpEvent->key.keysym.sym == SDLK_F12)
++      {
++         RETRO_MaxCash();
++      }
+ #if PAL_HAS_GLSL
+       else if (lpEvent->key.keysym.sym == SDLK_z)
+       {
+diff --git a/main.c b/main.c
+index cd1f070..9513216 100644
+--- a/main.c
++++ b/main.c
+@@ -87,7 +87,7 @@ PAL_Init(
+       TerminateOnError("Could not initialize Video: %d.\n", e);
+    }
+ 
+-   VIDEO_SetWindowTitle("Loading...");
++   VIDEO_SetWindowTitle("仙劍奇俠傳 (RetroDOS)");
+ 
+    e = PAL_InitUI();
+    if (e != 0)
+diff --git a/palcfg.c b/palcfg.c
+index 3f47cb7..ec3fcd3 100644
+--- a/palcfg.c
++++ b/palcfg.c
+@@ -54,7 +54,7 @@ static const ConfigItem gConfigItems[PALCFG_ALL_MAX] = {
+ 	{ PALCFG_ENABLEAVIPLAY,     PALCFG_BOOLEAN,  "EnableAviPlay",     13, MAKE_BOOLEAN(TRUE,                          FALSE,                 TRUE) },
+ 	{ PALCFG_ENABLEGLSL,        PALCFG_BOOLEAN,  "EnableGLSL",        10, MAKE_BOOLEAN(FALSE,                         FALSE,                 TRUE) },
+     { PALCFG_ENABLEHDR,         PALCFG_BOOLEAN,  "EnableHDR",          9, MAKE_BOOLEAN(FALSE,                         FALSE,                 TRUE) },
+-    { PALCFG_ENABLEGPU,         PALCFG_BOOLEAN,  "EnableGPU",          9, MAKE_BOOLEAN(FALSE,                         FALSE,                 TRUE) },
++    { PALCFG_ENABLEGPU,         PALCFG_BOOLEAN,  "EnableGPU",          9, MAKE_BOOLEAN(TRUE,                         FALSE,                 TRUE) },
+ 
+ 	{ PALCFG_SURROUNDOPLOFFSET, PALCFG_INTEGER,  "SurroundOPLOffset", 17, MAKE_INTEGER(384,                           INT32_MIN,             INT32_MAX) },
+ 	{ PALCFG_LOGLEVEL,          PALCFG_INTEGER,  "LogLevel",           8, MAKE_INTEGER(PAL_DEFAULT_LOGLEVEL,          LOGLEVEL_MIN,          LOGLEVEL_MAX) },
+@@ -77,17 +77,17 @@ static const ConfigItem gConfigItems[PALCFG_ALL_MAX] = {
+     { PALCFG_SHADERPATH,        PALCFG_STRING,   "ShaderPath",        10, MAKE_STRING(NULL) },
+ 	{ PALCFG_MESSAGEFILE,       PALCFG_STRING,   "MessageFileName",   15, MAKE_STRING(NULL) },
+ 	{ PALCFG_FONTFILE,          PALCFG_STRING,   "FontFileName",      12, MAKE_STRING(NULL) },
+-	{ PALCFG_MUSIC,             PALCFG_STRING,   "Music",              5, MAKE_STRING("RIX") },
++	{ PALCFG_MUSIC,             PALCFG_STRING,   "Music",              5, MAKE_STRING("MIDI") },
+ 	{ PALCFG_MIDISYNTH,         PALCFG_STRING,   "MIDISynth",          9, MAKE_STRING("native") },
+ 	{ PALCFG_OPL_CORE,          PALCFG_STRING,   "OPLCore",            7, MAKE_STRING("DBFLT") },
+ 	{ PALCFG_OPL_CHIP,          PALCFG_STRING,   "OPLChip",            7, MAKE_STRING("OPL2") },
+ 	{ PALCFG_LOGFILE,           PALCFG_STRING,   "LogFileName",       11, MAKE_STRING(NULL) },
+ 	{ PALCFG_RIXEXTRAINIT,      PALCFG_STRING,   "RIXExtraInit",      12, MAKE_STRING(NULL) },
+-	{ PALCFG_MIDICLIENT,        PALCFG_STRING,   "MIDIClient",        10, MAKE_STRING(NULL) },
++	{ PALCFG_MIDICLIENT,        PALCFG_STRING,   "MIDIClient",        10, MAKE_STRING("USB MIDI") },
+ 	{ PALCFG_SOUNDBANK,         PALCFG_STRING,   "SoundBank",          9, MAKE_STRING(NULL) },
+ 	{ PALCFG_SCALEQUALITY,      PALCFG_STRING,   "ScaleQuality",      12, MAKE_STRING("0") },
+ 	{ PALCFG_SHADER,            PALCFG_STRING,   "Shader",             6, MAKE_STRING(NULL) },
+-	{ PALCFG_FILTER,            PALCFG_STRING,   "Filter",             6, MAKE_STRING(NULL) },
++	{ PALCFG_FILTER,            PALCFG_STRING,   "Filter",             6, MAKE_STRING("crt") },
+ };
+ 
+ static const char *music_types[] = { "MIDI", "RIX", "MP3", "OGG", "OPUS", "RAW" };
+diff --git a/retrodos.c b/retrodos.c
+new file mode 100644
+index 0000000..6f6a030
+--- /dev/null
++++ b/retrodos.c
+@@ -0,0 +1,78 @@
++/* RetroDOS fork additions for SDLPAL (GPL-3.0, same as SDLPAL).
++ * Thanks to Wei Mingzhi and the SDLPAL development team.
++ *
++ * System messages go to the window Title only (marquee style,
++ * auto-restore after ~2s) so they never cover the game picture
++ * or break the CRT filter -- Retro series rule.
++ */
++#include "main.h"
++#include "retrodos.h"
++
++#define RETRO_TITLE_BASE "仙劍奇俠傳 (RetroDOS)"
++static Uint32 g_announceUntil = 0;
++static int g_god = 0;
++static int g_filterIdx = -1; /* -1 = not yet synced from config */
++
++void RETRO_Announce(const char *msg)
++{
++   char buf[256];
++   snprintf(buf, sizeof buf, "%s - %s", RETRO_TITLE_BASE, msg);
++   VIDEO_SetWindowTitle(buf);
++   g_announceUntil = SDL_GetTicks() + 2000;
++}
++
++int RETRO_GodOn(void) { return g_god; }
++
++void RETRO_ToggleGod(void)
++{
++   g_god = !g_god;
++   RETRO_Announce(g_god ? "God mode on (HP/MP full)" : "God mode off");
++}
++
++void RETRO_MaxCash(void)
++{
++   if (gpGlobals) gpGlobals->dwCash = 9999999;
++   RETRO_Announce("Cash max");
++}
++
++/* Filter cycle: crt -> none -> cartoon -> reverse -> crt ...
++ * Actual pipeline switch lives in the GPU backend; when the GPU
++ * backend is not in use we still announce honestly. */
++extern int VIDEO_GPU_CycleFilter(void); /* returns new filter index or -1 */
++static const char *kFilterNames[] = { "none", "reverse", "cartoon", "crt" };
++
++void RETRO_CycleFilter(void)
++{
++   int idx = VIDEO_GPU_CycleFilter();
++   char buf[128];
++   if (idx < 0) {
++      RETRO_Announce("Filter: GPU backend off (EnableGPU=1 for CRT)");
++      return;
++   }
++   g_filterIdx = idx;
++   snprintf(buf, sizeof buf, "Filter: %s", kFilterNames[idx & 3]);
++   RETRO_Announce(buf);
++}
++
++void RETRO_Tick(void)
++{
++   if (g_announceUntil && (Sint32)(SDL_GetTicks() - g_announceUntil) >= 0) {
++      g_announceUntil = 0;
++      VIDEO_SetWindowTitle(RETRO_TITLE_BASE);
++   }
++   if (g_god && gpGlobals) {
++      /* Invincible + MP full: refill party HP/MP to max every frame.
++       * Native state, no guessed addresses. */
++      int i;
++      for (i = 0; i <= gpGlobals->wMaxPartyMemberIndex &&
++                  i < MAX_PLAYABLE_PLAYER_ROLES; i++) {
++         WORD role = gpGlobals->rgParty[i].wPlayerRole;
++         if (role < MAX_PLAYER_ROLES) {
++            gpGlobals->g.PlayerRoles.rgwHP[role] =
++               gpGlobals->g.PlayerRoles.rgwMaxHP[role];
++            gpGlobals->g.PlayerRoles.rgwMP[role] =
++               gpGlobals->g.PlayerRoles.rgwMaxMP[role];
++         }
++      }
++   }
++}
+diff --git a/retrodos.h b/retrodos.h
+new file mode 100644
+index 0000000..31fc294
+--- /dev/null
++++ b/retrodos.h
+@@ -0,0 +1,15 @@
++/* RetroDOS fork additions for SDLPAL (GPL-3.0, same as SDLPAL).
++ * Thanks to Wei Mingzhi and the SDLPAL development team.
++ * F11 filter cycle, CAPS god mode, F12 cash, Title announcements. */
++#ifndef RETRODOS_H
++#define RETRODOS_H
++#include "common.h"
++PAL_C_LINKAGE_BEGIN
++void RETRO_Announce(const char *msg);
++void RETRO_Tick(void);
++void RETRO_CycleFilter(void);
++void RETRO_ToggleGod(void);
++void RETRO_MaxCash(void);
++int  RETRO_GodOn(void);
++PAL_C_LINKAGE_END
++#endif
+diff --git a/unix/pal_config.h b/unix/pal_config.h
+index 56bf705..7cf70c8 100644
+--- a/unix/pal_config.h
++++ b/unix/pal_config.h
+@@ -41,9 +41,12 @@
+ #  define PAL_PREFIX            PAL_va(PAL_MAX_GLOBAL_BUFFERS-1,"%s%s", SDL_getenv("HOME"),"/.config")
+ # endif
+ 
+-# define PAL_DEFAULT_WINDOW_WIDTH   640
+-# define PAL_DEFAULT_WINDOW_HEIGHT  400
+-# define PAL_DEFAULT_FULLSCREEN_HEIGHT 480
++/* RetroDOS fork: strict 4:3 */
++# define PAL_DEFAULT_WINDOW_WIDTH   1280
++# define PAL_DEFAULT_WINDOW_HEIGHT  960
++# define PAL_DEFAULT_TEXTURE_WIDTH  640
++# define PAL_DEFAULT_TEXTURE_HEIGHT 480
++# define PAL_DEFAULT_FULLSCREEN_HEIGHT 960
+ 
+ # if SDL_VERSION_ATLEAST(2,0,0)
+ #  define PAL_VIDEO_INIT_FLAGS  (SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE | (gConfig.fFullScreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0))
+diff --git a/video.c b/video.c
+index 9600db4..97e5bc1 100644
+--- a/video.c
++++ b/video.c
+@@ -20,6 +20,7 @@
+ //
+ #include <float.h>
+ #include "main.h"
++#include "retrodos.h"
+ 
+ // Screen buffer
+ SDL_Surface              *gpScreen           = NULL;
+@@ -623,20 +624,25 @@ VIDEO_RenderCopy(
+ 	int texture_pitch;
+ 
+ 	SDL_LockTexture(gpTexture, NULL, &texture_pixels, &texture_pitch);
+-	memset(texture_pixels, 0, gTextureRect.y * texture_pitch);
++	/* RetroDOS fork: coffee side bars RGB 26,17,11 (ARGB8888). */
++	{
++		uint32_t *px = (uint32_t *)texture_pixels;
++		int total = (gTextureRect.y * 2 + gTextureRect.h) * (texture_pitch / 4);
++		int i; for (i = 0; i < total; i++) px[i] = 0xFF1A110Bu;
++	}
+ 	uint8_t *pixels = (uint8_t *)texture_pixels + gTextureRect.y * texture_pitch;
+ 	uint8_t *src = (uint8_t *)gpScreenReal->pixels;
+ 	int left_pitch = gTextureRect.x << 2;
+ 	int right_pitch = texture_pitch - ((gTextureRect.x + gTextureRect.w) << 2);
+ 	for (int y = 0; y < gTextureRect.h; y++, src += gpScreenReal->pitch)
+ 	{
+-		memset(pixels, 0, left_pitch); pixels += left_pitch;
++		pixels += left_pitch;
+ 		memcpy(pixels, src, 320 << 2); pixels += 320 << 2;
+-		memset(pixels, 0, right_pitch); pixels += right_pitch;
++		pixels += right_pitch;
+ 	}
+-	memset(pixels, 0, gTextureRect.y * texture_pitch);
+ 	SDL_UnlockTexture(gpTexture);
+ 
++	SDL_SetRenderDrawColor(gpRenderer, 26, 17, 11, 255);
+ 	SDL_RenderClear(gpRenderer);
+ 	SDL_RenderCopy(gpRenderer, gpTexture, NULL, NULL);
+ 	if (gConfig.fUseTouchOverlay)
+@@ -662,6 +668,7 @@ VIDEO_ShowFrame(
+    // Rendering from the background gets an iOS app terminated. PAL_ProcessEvent() holds
+    // the game there, and coming back redraws the screen, so this frame is not missed.
+    //
++   RETRO_Tick();
+    if (!g_bAppInBackground)
+    {
+       gRenderBackend.RenderCopy();
+@@ -1905,3 +1912,8 @@ VIDEO_DrawSurfaceToScreen(
+    SDL_FreeSurface(pCompatSurface);
+ #endif
+ }
++
++#if !PAL_HAS_SDL_GPU
++/* RetroDOS fork: no GPU backend in this build. */
++int VIDEO_GPU_CycleFilter(void) { return -1; }
++#endif
+diff --git a/video_glsl.c b/video_glsl.c
+index bc03de9..be6e03f 100644
+--- a/video_glsl.c
++++ b/video_glsl.c
+@@ -941,6 +941,7 @@ void VIDEO_GLSL_RenderCopy()
+     SDL_DestroyTexture(origTexture);
+     
+     SDL_SetRenderTarget(gpRenderer, NULL);
++    SDL_SetRenderDrawColor(gpRenderer, 26, 17, 11, 255); /* RetroDOS coffee sides */
+     SDL_RenderClear(gpRenderer);
+     gPassID = 0;
+     SDL_RenderCopy(gpRenderer, gpTexture, NULL, NULL);
+diff --git a/video_gpu.c b/video_gpu.c
+index 01c3476..9591546 100644
+--- a/video_gpu.c
++++ b/video_gpu.c
+@@ -185,6 +185,7 @@ static struct
+    Uint64                   qwOneOffImages;
+ 
+    int                      iFilter;
++   SDL_GPUTextureFormat     swapFormat; /* RetroDOS: for F11 filter switch */
+    int                      iScale;
+    SDL_GPUFilter            filter;          // for plain scaling
+    float                    flOverlayAlpha;
+@@ -2452,6 +2453,10 @@ VIDEO_GPU_DrawFullscreen(
+ 
+    SDL_zero(target);
+    target.texture = pTarget;
++   /* RetroDOS fork: coffee side bars RGB 26,17,11. */
++   target.clear_color.r = 26.0f / 255.0f;
++   target.clear_color.g = 17.0f / 255.0f;
++   target.clear_color.b = 11.0f / 255.0f;
+    target.clear_color.a = 1.0f;
+    target.load_op = fClear ? SDL_GPU_LOADOP_CLEAR : SDL_GPU_LOADOP_LOAD;
+    target.store_op = SDL_GPU_STOREOP_STORE;
+@@ -2592,6 +2597,9 @@ VIDEO_GPU_Display(
+       blit.destination.w = viewport.w;
+       blit.destination.h = viewport.h;
+       blit.load_op = SDL_GPU_LOADOP_CLEAR;
++      blit.clear_color.r = 26.0f / 255.0f;
++      blit.clear_color.g = 17.0f / 255.0f;
++      blit.clear_color.b = 11.0f / 255.0f;
+       blit.clear_color.a = 1.0f;
+       blit.filter = gGPU.filter;
+       SDL_BlitGPUTexture(pCommands, &blit);
+@@ -3339,6 +3347,7 @@ VIDEO_GPU_ClaimWindow(
+    // These draw straight to the swapchain, whose format is only known now.
+    //
+    format = SDL_GetGPUSwapchainTextureFormat(gGPU.pDevice, pWindow);
++   gGPU.swapFormat = format;
+ 
+    if (gGPU.iScale == kScaleSharp)
+    {
+@@ -3567,3 +3576,51 @@ VIDEO_GPU_SetOverlay(
+ }
+ 
+ #endif
++
++/* RetroDOS fork: F11 filter cycle at runtime.
++ * Order: crt -> none -> cartoon -> reverse -> crt.
++ * Returns the new filter index (kFilter*), or -1 when the GPU
++ * backend is not presenting. Pipelines are created on demand
++ * with the stored swapchain format. */
++int
++VIDEO_GPU_CycleFilter(
++   VOID
++)
++{
++   static const int order[] = { kFilterCrt, kFilterNone, kFilterCartoon, kFilterReverse };
++   int i, next = kFilterNone;
++   SDL_GPUGraphicsPipeline *pNew = NULL, *pNewPre = NULL;
++
++   if (gGPU.pDevice == NULL || gGPU.pWindow == NULL)
++      return -1;
++   for (i = 0; i < 4; i++)
++      if (order[i] == gGPU.iFilter) { next = order[(i + 1) & 3]; break; }
++
++   switch (next)
++   {
++   case kFilterReverse:
++      pNew = VIDEO_GPU_CreatePipeline(VIDEO_GPU_FRAGMENT(filter_reverse_frag, 1, 0), gGPU.swapFormat, FALSE);
++      break;
++   case kFilterCartoon:
++      pNewPre = VIDEO_GPU_CreatePipeline(VIDEO_GPU_FRAGMENT(filter_aa_frag, 1, 1),
++         SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, FALSE);
++      pNew = VIDEO_GPU_CreatePipeline(VIDEO_GPU_FRAGMENT(filter_cartoon_frag, 1, 1), gGPU.swapFormat, FALSE);
++      break;
++   case kFilterCrt:
++      pNew = VIDEO_GPU_CreatePipeline(VIDEO_GPU_FRAGMENT(filter_crt_frag, 1, 0), gGPU.swapFormat, FALSE);
++      break;
++   default:
++      break;
++   }
++   if (next != kFilterNone && pNew == NULL)
++   {
++      if (pNewPre) SDL_ReleaseGPUGraphicsPipeline(gGPU.pDevice, pNewPre);
++      return gGPU.iFilter;
++   }
++   if (gGPU.pFilterPipeline) SDL_ReleaseGPUGraphicsPipeline(gGPU.pDevice, gGPU.pFilterPipeline);
++   if (gGPU.pFilterPrePipeline) SDL_ReleaseGPUGraphicsPipeline(gGPU.pDevice, gGPU.pFilterPrePipeline);
++   gGPU.pFilterPipeline = pNew;
++   gGPU.pFilterPrePipeline = pNewPre;
++   gGPU.iFilter = next;
++   return next;
++}
+diff --git a/win32/native_midi.cpp b/win32/native_midi.cpp
+index 6ad9ec9..1d6ac91 100644
+--- a/win32/native_midi.cpp
++++ b/win32/native_midi.cpp
+@@ -252,11 +252,43 @@ int native_midi_detect()
+ 			UTIL_LogOutput(LOGLEVEL_INFO, "win32 midiout dev number %d:%s\r\n", i, caps.szPname);
+ 		}
+ 
+-		if (gConfig.pszMIDIClient != NULL) {
+-			native_midi_devid = atoi(gConfig.pszMIDIClient);
+-			if (native_midi_devid < 0 || native_midi_devid >= n) {
+-				UTIL_LogOutput(LOGLEVEL_WARNING, "specified dev id %d out of the valid range(0-%d). reset\r\n", native_midi_devid, n-1);
++		if (gConfig.pszMIDIClient != NULL && gConfig.pszMIDIClient[0] != '\0') {
++			/* RetroDOS fork: select MIDI device by name (substring,
++			 * case-insensitive), e.g. "USB MIDI" for an SC-8850.
++			 * Pure numbers keep the old index behaviour. Not found
++			 * falls back to the Windows default (MIDI_MAPPER). */
++			const char *want = gConfig.pszMIDIClient;
++			bool numeric = true;
++			for (const char *s = want; *s; s++)
++				if (*s < '0' || *s > '9') numeric = false;
++			if (numeric) {
++				native_midi_devid = atoi(want);
++				if (native_midi_devid < 0 || native_midi_devid >= n) {
++					UTIL_LogOutput(LOGLEVEL_WARNING, "specified dev id %d out of the valid range(0-%d). reset\r\n", native_midi_devid, n-1);
++					native_midi_devid = MIDI_MAPPER;
++				}
++			} else {
+ 				native_midi_devid = MIDI_MAPPER;
++				for (int i = 0; i < n; i++) {
++					MIDIOUTCAPS caps;
++					midiOutGetDevCaps(i, &caps, sizeof(caps));
++					/* case-insensitive substring match */
++					const char *hay = caps.szPname;
++					bool found = false;
++					for (const char *h = hay; *h && !found; h++) {
++						const char *a = h, *b = want;
++						while (*a && *b &&
++						       tolower((unsigned char)*a) == tolower((unsigned char)*b)) { a++; b++; }
++						if (*b == '\0') found = true;
++					}
++					if (found) {
++						native_midi_devid = i;
++						UTIL_LogOutput(LOGLEVEL_INFO, "win32 midiout name '%s' matched device %d:%s\r\n", want, i, caps.szPname);
++						break;
++					}
++				}
++				if (native_midi_devid == MIDI_MAPPER)
++					UTIL_LogOutput(LOGLEVEL_WARNING, "win32 midiout device named '%s' not found, fallback to Windows default\r\n", want);
+ 			}
+ 		}
+ 
+diff --git a/win32/pal_config.h b/win32/pal_config.h
+index 47e4993..93b54b6 100644
+--- a/win32/pal_config.h
++++ b/win32/pal_config.h
+@@ -27,9 +27,12 @@
+ #define PAL_PREFIX            "./"
+ #define PAL_SAVE_PREFIX       "./"
+ 
+-#define PAL_DEFAULT_WINDOW_WIDTH   640
+-#define PAL_DEFAULT_WINDOW_HEIGHT  400
+-#define PAL_DEFAULT_FULLSCREEN_HEIGHT 480
++/* RetroDOS fork: strict 4:3 (1280x960 window, 640x480 texture aspect) */
++#define PAL_DEFAULT_WINDOW_WIDTH   1280
++#define PAL_DEFAULT_WINDOW_HEIGHT  960
++#define PAL_DEFAULT_TEXTURE_WIDTH  640
++#define PAL_DEFAULT_TEXTURE_HEIGHT 480
++#define PAL_DEFAULT_FULLSCREEN_HEIGHT 960
+ 
+ #if SDL_VERSION_ATLEAST(3,0,0)
+ # define PAL_VIDEO_INIT_FLAGS  (SDL_WINDOW_RESIZABLE | (gConfig.fFullScreen ? SDL_WINDOW_FULLSCREEN : 0))
+diff --git a/win32/sdlpal.vcxproj b/win32/sdlpal.vcxproj
+index eeb4f9c..51ac525 100644
+--- a/win32/sdlpal.vcxproj
++++ b/win32/sdlpal.vcxproj
+@@ -307,6 +307,7 @@
+     <ClCompile Include="..\global.c" />
+     <ClCompile Include="..\glslp.c" />
+     <ClCompile Include="..\input.c" />
++    <ClCompile Include="..\retrodos.c" />
+     <ClCompile Include="..\itemmenu.c" />
+     <ClCompile Include="..\liboggvorbis\src\analysis.c" />
+     <ClCompile Include="..\liboggvorbis\src\bitrate.c" />
+-- 
+2.43.0
+
+
+From 6a1ffc0979395ac7a5cbae88319800dde6bcba02 Mon Sep 17 00:00:00 2001
+From: JoeZ <joez.goods@gmail.com>
+Date: Tue, 15 Dec 2026 15:01:23 +0000
+Subject: [PATCH 2/3] RetroDOS fork: Xbox gamepad semantic mapping, RT/LT
+ cheats
+
+- Open SDL gamepad (standard Xbox mapping) instead of raw joystick;
+  raw joystick remains fallback with semantic button 0/1.
+- A confirm/search, B menu/cancel, X repeat, Y auto, LB/RB page,
+  Back menu, Start status, R3 filter cycle, D-pad/left stick move
+  (deadzone 8000).
+- RT god mode / LT cash max edge-triggered, Title announcements.
+- Upstream raw buttons alternated menu/search on even/odd buttons,
+  which put confirm on B; fixed.
+
+Assisted-by: Muse:Muse-Spark
+---
+ input.c | 167 ++++++++++++++++++++++++++++++++++++++++++++++++++++----
+ 1 file changed, 156 insertions(+), 11 deletions(-)
+
+diff --git a/input.c b/input.c
+index 4337ccf..bf7fb39 100644
+--- a/input.c
++++ b/input.c
+@@ -26,6 +26,14 @@
+ volatile PALINPUTSTATE   g_InputState;
+ #if PAL_HAS_JOYSTICKS
+ static SDL_Joystick     *g_pJoy = NULL;
++#if SDL_VERSION_ATLEAST(3,0,0)
++/* RetroDOS fork: Xbox-style gamepad via SDL gamepad API (standard
++ * mapping), opened instead of the raw joystick so buttons have
++ * known semantics. Raw joystick remains the fallback for sticks
++ * SDL does not recognise as gamepads. */
++static SDL_Gamepad      *g_pPad = NULL;
++static SDL_JoystickID    g_padId = 0;
++#endif
+ #endif
+ 
+ #if !SDL_VERSION_ATLEAST(2,0,0)
+@@ -113,8 +121,49 @@ PAL_DetectJoystick(
+ {
+ #if SDL_VERSION_ATLEAST(3,0,0)
+     int numjoysticks;
+-    SDL_JoystickID* joysticks = SDL_GetJoysticks(&numjoysticks);
+-    if (numjoysticks > 0 && g_fUseJoystick)
++    SDL_JoystickID* joysticks;
++    if (!g_fUseJoystick)
++    {
++        return;
++    }
++    /* RetroDOS fork: gamepad subsystem (Xbox mapping) first. */
++    SDL_InitSubSystem(SDL_INIT_GAMEPAD);
++    {
++        int numpads = 0;
++        SDL_JoystickID *pads = SDL_GetGamepads(&numpads);
++        if (numpads > 0 && pads != NULL)
++        {
++            if (g_pPad == NULL || g_padId != pads[0])
++            {
++                if (g_pPad != NULL) SDL_CloseGamepad(g_pPad);
++                g_pPad = SDL_OpenGamepad(pads[0]);
++                g_padId = pads[0];
++                if (g_pPad != NULL)
++                {
++                    char msg[160];
++                    const char *name = SDL_GetGamepadName(g_pPad);
++                    UTIL_LogOutput(LOGLEVEL_INFO, "PAL_DetectJoystick: gamepad %s\n",
++                                   name ? name : "(unknown)");
++                    snprintf(msg, sizeof msg, "Gamepad: %s", name ? name : "connected");
++                    RETRO_Announce(msg);
++                }
++            }
++            SDL_free(pads);
++            if (g_pPad != NULL)
++            {
++                return; /* gamepad events cover this device */
++            }
++        }
++        else if (g_pPad != NULL)
++        {
++            SDL_CloseGamepad(g_pPad);
++            g_pPad = NULL;
++            g_padId = 0;
++        }
++        if (pads != NULL) SDL_free(pads);
++    }
++    joysticks = SDL_GetJoysticks(&numjoysticks);
++    if (numjoysticks > 0)
+     {
+         int i;
+         for (i = 0; i < numjoysticks; i++)
+@@ -126,11 +175,15 @@ PAL_DetectJoystick(
+                 break;
+             }
+         }
+-        UTIL_LogOutput(LOGLEVEL_DEBUG, "PAL_DetectJoystick: %d joysticks found; choose %s\n", numjoysticks, SDL_GetJoystickName(g_pJoy));
+-        UTIL_LogOutput(LOGLEVEL_DEBUG, "This joystick has %d axes, %d hats, %d balls, and %d buttons\n",
+-            SDL_GetNumJoystickAxes(g_pJoy), SDL_GetNumJoystickHats(g_pJoy),
+-            SDL_GetNumJoystickBalls(g_pJoy), SDL_GetNumJoystickButtons(g_pJoy));
++        if (g_pJoy != NULL)
++        {
++            UTIL_LogOutput(LOGLEVEL_DEBUG, "PAL_DetectJoystick: %d joysticks found; choose %s\n", numjoysticks, SDL_GetJoystickName(g_pJoy));
++            UTIL_LogOutput(LOGLEVEL_DEBUG, "This joystick has %d axes, %d hats, %d balls, and %d buttons\n",
++                SDL_GetNumJoystickAxes(g_pJoy), SDL_GetNumJoystickHats(g_pJoy),
++                SDL_GetNumJoystickBalls(g_pJoy), SDL_GetNumJoystickButtons(g_pJoy));
++        }
+     }
++    if (joysticks != NULL) SDL_free(joysticks);
+ #else
+     if (SDL_NumJoysticks() > 0 && g_fUseJoystick)
+     {
+@@ -152,11 +205,11 @@ PAL_DetectJoystick(
+             SDL_JoystickEventState(SDL_ENABLE);
+         }
+     }
+-#endif
+     else
+     {
+         g_pJoy = NULL;
+     }
++#endif
+ }
+ #endif
+ 
+@@ -744,20 +797,104 @@ PAL_JoystickEventFilter(
+ 
+    case SDL_JOYBUTTONDOWN:
+       //
+-      // Pressed the joystick button
++      // Pressed the joystick button. RetroDOS fork: semantic
++      // mapping -- button 0 confirm/search (Enter), button 1
++      // menu/cancel (Esc). Upstream alternated menu/search on
++      // every even/odd button, which put confirm on B on Xbox pads.
+       //
+-      switch (lpEvent->jbutton.button & 1)
++      switch (lpEvent->jbutton.button)
+       {
+       case 0:
+-         g_InputState.dwKeyPress |= kKeyMenu;
++         g_InputState.dwKeyPress |= kKeySearch;
+          break;
+ 
+       case 1:
+-         g_InputState.dwKeyPress |= kKeySearch;
++         g_InputState.dwKeyPress |= kKeyMenu;
++         break;
++      }
++      break;
++
++#if SDL_VERSION_ATLEAST(3,0,0)
++   case SDL_EVENT_GAMEPAD_ADDED:
++   case SDL_EVENT_GAMEPAD_REMOVED:
++       PAL_DetectJoystick();
++       break;
++
++   case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
++   case SDL_EVENT_GAMEPAD_BUTTON_UP:
++   {
++      /* RetroDOS Xbox mapping, from PAL keyboard semantics:
++       * A confirm/search (Enter), B menu/cancel (Esc),
++       * X repeat attack (R), Y auto battle (A),
++       * LB/RB page up/down, Back menu (Esc), Start status (S),
++       * R3 filter cycle (F11). D-pad = direction keys. */
++      BOOL down = (lpEvent->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN);
++      int dirKey = 0;
++      switch (lpEvent->gbutton.button)
++      {
++      case SDL_GAMEPAD_BUTTON_DPAD_UP:    dirKey = kKeyUp; break;
++      case SDL_GAMEPAD_BUTTON_DPAD_DOWN:  dirKey = kKeyDown; break;
++      case SDL_GAMEPAD_BUTTON_DPAD_LEFT:  dirKey = kKeyLeft; break;
++      case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: dirKey = kKeyRight; break;
++      default: break;
++      }
++      if (dirKey != 0)
++      {
++         if (down) PAL_KeyDown(dirKey, FALSE);
++         else PAL_KeyUp(dirKey);
++         break;
++      }
++      if (!down) break;
++      switch (lpEvent->gbutton.button)
++      {
++      case SDL_GAMEPAD_BUTTON_SOUTH:          g_InputState.dwKeyPress |= kKeySearch; break;
++      case SDL_GAMEPAD_BUTTON_EAST:           g_InputState.dwKeyPress |= kKeyMenu; break;
++      case SDL_GAMEPAD_BUTTON_WEST:           g_InputState.dwKeyPress |= kKeyRepeat; break;
++      case SDL_GAMEPAD_BUTTON_NORTH:          g_InputState.dwKeyPress |= kKeyAuto; break;
++      case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER:  g_InputState.dwKeyPress |= kKeyPgUp; break;
++      case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER: g_InputState.dwKeyPress |= kKeyPgDn; break;
++      case SDL_GAMEPAD_BUTTON_BACK:           g_InputState.dwKeyPress |= kKeyMenu; break;
++      case SDL_GAMEPAD_BUTTON_START:          g_InputState.dwKeyPress |= kKeyStatus; break;
++      case SDL_GAMEPAD_BUTTON_RIGHT_STICK:    RETRO_CycleFilter(); break;
++      default: break;
++      }
++      break;
++   }
++
++   case SDL_EVENT_GAMEPAD_AXIS_MOTION:
++   {
++      /* Left stick = movement (deadzone 8000; upstream raw axis
++       * used 3200 and jittered). Triggers hide the cheats like
++       * other RetroDOS titles: RT god mode (CAPS), LT cash (F12),
++       * edge-triggered, announced in the Title only. */
++      static BOOL ltDown = FALSE, rtDown = FALSE;
++      switch (lpEvent->gaxis.axis)
++      {
++      case SDL_GAMEPAD_AXIS_LEFTX:
++         g_InputState.axisX = lpEvent->gaxis.value > 8000 ? 1 :
++                              lpEvent->gaxis.value < -8000 ? -1 : 0;
++         g_InputState.joystickNeedUpdate = TRUE;
++         break;
++      case SDL_GAMEPAD_AXIS_LEFTY:
++         g_InputState.axisY = lpEvent->gaxis.value > 8000 ? 1 :
++                              lpEvent->gaxis.value < -8000 ? -1 : 0;
++         g_InputState.joystickNeedUpdate = TRUE;
++         break;
++      case SDL_GAMEPAD_AXIS_LEFT_TRIGGER:
++         if (lpEvent->gaxis.value > 16000 && !ltDown) { ltDown = TRUE; RETRO_MaxCash(); }
++         else if (lpEvent->gaxis.value <= 16000) ltDown = FALSE;
++         break;
++      case SDL_GAMEPAD_AXIS_RIGHT_TRIGGER:
++         if (lpEvent->gaxis.value > 16000 && !rtDown) { rtDown = TRUE; RETRO_ToggleGod(); }
++         else if (lpEvent->gaxis.value <= 16000) rtDown = FALSE;
++         break;
++      default:
+          break;
+       }
+       break;
+    }
++#endif
++   }
+ #endif
+ }
+ 
+@@ -1342,6 +1479,14 @@ PAL_ShutdownInput(
+       SDL_JoystickClose(g_pJoy);
+       g_pJoy = NULL;
+    }
++#if SDL_VERSION_ATLEAST(3,0,0)
++   if (g_pPad != NULL)
++   {
++      SDL_CloseGamepad(g_pPad);
++      g_pPad = NULL;
++      g_padId = 0;
++   }
++#endif
+ #endif
+    input_shutdown_filter();
+ }
+-- 
+2.43.0
+
+
+From 5bce4c48f269d8443d2d02341da65761952d9d99 Mon Sep 17 00:00:00 2001
+From: JoeZ <joez.goods@gmail.com>
+Date: Tue, 15 Dec 2026 15:05:42 +0000
+Subject: [PATCH 3/3] RetroDOS fork: fix WinMM SysEx F0 (GS reset), MidiMode
+ GS/GM/MT32
+
+PAL MIDI data is GS; SMF SysEx payload lacks F0 and WinMM needs F0..F7, so the GS reset was ignored and the synth stayed in the previous mode. MidiMode defaults GS.
+
+Assisted-by: Muse:Muse-Spark
+---
+ palcfg.c              | 10 ++++++++++
+ palcfg.h              |  2 ++
+ win32/native_midi.cpp | 32 +++++++++++++++++++++++++++++---
+ 3 files changed, 41 insertions(+), 3 deletions(-)
+
+diff --git a/palcfg.c b/palcfg.c
+index ec3fcd3..16e0d8a 100644
+--- a/palcfg.c
++++ b/palcfg.c
+@@ -88,6 +88,7 @@ static const ConfigItem gConfigItems[PALCFG_ALL_MAX] = {
+ 	{ PALCFG_SCALEQUALITY,      PALCFG_STRING,   "ScaleQuality",      12, MAKE_STRING("0") },
+ 	{ PALCFG_SHADER,            PALCFG_STRING,   "Shader",             6, MAKE_STRING(NULL) },
+ 	{ PALCFG_FILTER,            PALCFG_STRING,   "Filter",             6, MAKE_STRING("crt") },
++	{ PALCFG_MIDIMODE,          PALCFG_STRING,   "MidiMode",           8, MAKE_STRING("GS") },
+ };
+ 
+ static const char *music_types[] = { "MIDI", "RIX", "MP3", "OGG", "OPUS", "RAW" };
+@@ -549,6 +550,9 @@ PAL_LoadConfig(
+ 				case PALCFG_FILTER:
+ 					gConfig.pszFilter = ParseStringValue(value.sValue, gConfig.pszFilter);
+ 					break;
++				case PALCFG_MIDIMODE:
++					gConfig.pszMIDIMode = ParseStringValue(value.sValue, gConfig.pszMIDIMode);
++					break;
+ 				case PALCFG_SHADER:
+ 					gConfig.pszShader = ParseStringValue(value.sValue, gConfig.pszShader);
+ 					break;
+@@ -684,6 +688,7 @@ PAL_SaveConfig(
+ 		if (gConfig.pszSoundBank && *gConfig.pszSoundBank) { sprintf(buf, "%s=%s\n", PAL_ConfigName(PALCFG_SOUNDBANK), gConfig.pszSoundBank); fputs(buf, fp); }
+ 		if (gConfig.pszScaleQuality && *gConfig.pszScaleQuality) { sprintf(buf, "%s=%s\n", PAL_ConfigName(PALCFG_SCALEQUALITY), gConfig.pszScaleQuality); fputs(buf, fp); }
+ 		if (gConfig.pszFilter && *gConfig.pszFilter) { sprintf(buf, "%s=%s\n", PAL_ConfigName(PALCFG_FILTER), gConfig.pszFilter); fputs(buf, fp); }
++		if (gConfig.pszMIDIMode && *gConfig.pszMIDIMode) { sprintf(buf, "%s=%s\n", PAL_ConfigName(PALCFG_MIDIMODE), gConfig.pszMIDIMode); fputs(buf, fp); }
+ 		if (gConfig.pszShader && *gConfig.pszShader) { sprintf(buf, "%s=%s\n", PAL_ConfigName(PALCFG_SHADER), gConfig.pszShader); fputs(buf, fp); }
+ 
+ 		fclose(fp);
+@@ -742,6 +747,7 @@ PAL_GetConfigItem(
+ 		case PALCFG_SCALEQUALITY:      value.sValue = gConfig.pszScaleQuality; break;
+ 		case PALCFG_SHADER:            value.sValue = gConfig.pszShader; break;
+ 		case PALCFG_FILTER:            value.sValue = gConfig.pszFilter; break;
++		case PALCFG_MIDIMODE:          value.sValue = gConfig.pszMIDIMode; break;
+ 		case PALCFG_MUSIC:             value.sValue = music_types[gConfig.eMusicType]; break;
+ 		case PALCFG_OPL_CORE:          value.sValue = opl_cores[gConfig.eOPLCore]; break;
+ 		case PALCFG_OPL_CHIP:          value.sValue = opl_chips[gConfig.eOPLChip]; break;
+@@ -828,6 +834,10 @@ PAL_SetConfigItem(
+ 		if (gConfig.pszFilter) free(gConfig.pszFilter);
+ 		gConfig.pszFilter = value.sValue && value.sValue[0] ? strdup(value.sValue) : NULL;
+ 		break;
++	case PALCFG_MIDIMODE:
++		if (gConfig.pszMIDIMode) free(gConfig.pszMIDIMode);
++		gConfig.pszMIDIMode = value.sValue && value.sValue[0] ? strdup(value.sValue) : NULL;
++		break;
+ 	case PALCFG_SHADER:
+ 		if (gConfig.pszShader) free(gConfig.pszShader);
+ 		gConfig.pszShader = value.sValue && value.sValue[0] ? strdup(value.sValue) : NULL;
+diff --git a/palcfg.h b/palcfg.h
+index ef6ca79..5c19539 100644
+--- a/palcfg.h
++++ b/palcfg.h
+@@ -94,6 +94,7 @@ typedef enum tagPALCFG_ITEM
+ 	PALCFG_SCALEQUALITY,
+ 	PALCFG_SHADER,
+ 	PALCFG_FILTER,
++	PALCFG_MIDIMODE,
+ 	/* Strings */
+ 	PALCFG_STRING_MAX,
+ 
+@@ -194,6 +195,7 @@ typedef struct tagCONFIGURATION
+ 	char            *pszScaleQuality;
+ 	char            *pszShader;
+ 	char            *pszFilter;
++	char            *pszMIDIMode;
+ 	DWORD            dwWordLength;
+ 	DWORD            dwScreenWidth;
+ 	DWORD            dwScreenHeight;
+diff --git a/win32/native_midi.cpp b/win32/native_midi.cpp
+index 1d6ac91..5b5c876 100644
+--- a/win32/native_midi.cpp
++++ b/win32/native_midi.cpp
+@@ -89,10 +89,34 @@ struct MidiLongMessage
+ 
+ 	MidiLongMessage(uint8_t* data, int length)
+ 	{
++		/* SMF SysEx events store the payload without the leading
++		 * F0 (extraData starts at the manufacturer ID and ends
++		 * with F7).  WinMM midiOutLongMsg needs the complete
++		 * F0..F7 message; without F0 the SC-8850 silently ignores
++		 * PAL's GS reset (F0 41 10 42 12 40 00 7F 00 41 F7) and
++		 * stays in whatever mode the previous program left it in,
++		 * which made the intro sound wrong.  MidiMode=GM/MT32
++		 * swaps that reset for the matching one (experimental:
++		 * PAL's data is GS, MT-32 patch numbers do not line up). */
++		static const uint8_t gsReset[] = {0x41,0x10,0x42,0x12,0x40,0x00,0x7F,0x00,0x41,0xF7};
++		static const uint8_t gmReset[] = {0xF0,0x7E,0x7F,0x09,0x01,0xF7};
++		static const uint8_t mtReset[] = {0xF0,0x41,0x10,0x16,0x12,0x7F,0x00,0x00,0x01,0x00,0xF7};
++		const uint8_t *src = data;
++		int srclen = length;
++		bool prepend = !(length > 0 && data[0] == 0xF0);
++		if (length == (int)sizeof(gsReset) && memcmp(data, gsReset, length) == 0 &&
++		    gConfig.pszMIDIMode) {
++			if (_stricmp(gConfig.pszMIDIMode, "GM") == 0) {
++				src = gmReset; srclen = sizeof(gmReset); prepend = false;
++			} else if (_stricmp(gConfig.pszMIDIMode, "MT32") == 0) {
++				src = mtReset; srclen = sizeof(mtReset); prepend = false;
++			}
++		}
+ 		memset(&hdr, 0, sizeof(MIDIHDR));
+-		hdr.lpData = (LPSTR)malloc(length);
+-		hdr.dwBufferLength = hdr.dwBytesRecorded = length;
+-		memcpy(hdr.lpData, data, length);
++		hdr.lpData = (LPSTR)malloc(srclen + (prepend ? 1 : 0));
++		hdr.dwBufferLength = hdr.dwBytesRecorded = srclen + (prepend ? 1 : 0);
++		if (prepend) hdr.lpData[0] = (char)0xF0;
++		memcpy(hdr.lpData + (prepend ? 1 : 0), src, srclen);
+ 	}
+ 
+ 	virtual MMRESULT Send(HMIDIOUT hmo)
+@@ -101,6 +125,8 @@ struct MidiLongMessage
+ 		if (MMSYSERR_NOERROR == (retval = midiOutPrepareHeader(hmo, &hdr, sizeof(MIDIHDR))))
+ 		{
+ 			retval = midiOutLongMsg(hmo, &hdr, sizeof(MIDIHDR));
++			for (int i = 0; i < 100 && !(hdr.dwFlags & MHDR_DONE); i++)
++				Sleep(1);
+ 			midiOutUnprepareHeader(hmo, &hdr, sizeof(MIDIHDR));
+ 		}
+ 		return retval;
+-- 
+2.43.0
+

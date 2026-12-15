@@ -1,0 +1,43 @@
+支援遊戲（DOS，由 gamedb.json 產生）：
+  RICH2    大富翁2
+  SWDA     軒轅劍外傳 楓之舞
+  SWD2     軒轅劍貳
+  YMD      妖魔道
+  PEVIL    魔道子
+  EVILAND  邪神大地（暫停）
+  DOR      失落的封印
+  DFORCE   光明戰史（暫停）
+  MG1      魔神戰記1
+  MG2      魔神戰記2
+  DIF      雷射坦克
+  AIR      爆笑出擊
+  DIF2     幻象雷電
+  PM2      美少女夢工場2（暫停）
+  PM       美少女夢工場（暫停）
+  ANGEL    天使帝國
+  ANGEL2   天使帝國2
+  BATTLEEU 坦克大決戰（暫停）
+  FD       炎龍騎士團
+  FD2      炎龍騎士團2
+  PAL      仙劍奇俠傳
+  MAGIC    魔法世紀
+  MAGIC2   魔法世紀2
+  UK       聊齋誌異之幽谷傳奇
+  4R3      四川省3 天府之國
+  DKS      魔武王
+  RS2      RS-2
+  SNOW     魔法公主大冒險
+  DAWNRAID 拂曉攻擊
+  SANGO2   三國志武將爭霸2
+
+支援遊戲（PC98，由 gamedb.json 產生）：
+  TMIX     突擊美少女
+  RUSTY    Rusty
+
+支援遊戲（X68K，由 gamedb.json 產生）：
+  DRACULA_X68K       惡魔城
+  ABURNER2_X68K      After Burner II
+  BUBBLE_BOBBLE_X68K 泡泡龍 Bubble Bobble
+  GAROU_SP_X68K      餓狼傳說 Special
+  SF2CE_X68K         快打旋風II' Champion Edition
+

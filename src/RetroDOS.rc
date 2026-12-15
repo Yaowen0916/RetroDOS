@@ -1,0 +1,23 @@
+1 ICON "RetroDOS.ico"
+1 VERSIONINFO
+FILEVERSION 1,56,0,0
+PRODUCTVERSION 1,56,0,0
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "Yaowen0916"
+      VALUE "FileDescription", "RetroDOS (CHT) - Traditional Chinese DOS game launcher"
+      VALUE "FileVersion", "1.56"
+      VALUE "InternalName", "RetroDOS"
+      VALUE "OriginalFilename", "RetroDOS.exe"
+      VALUE "ProductName", "RetroDOS"
+      VALUE "ProductVersion", "1.56"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

@@ -1,0 +1,5836 @@
+{
+ "schema_version": 1,
+ "generated": {
+  "date": "2026-12-15",
+  "basis": "RetroDOS v1.59 前端 g_games/mouseClass/F1（src/RetroDOS.cpp）+ UPDATE_V158/V159 + RETRORECOMP_CORE_UI_DB.md 第3節 + RetroX68K UI 整合（2026-12-14，X68K/DRACULA_X68K external） + ANGEL2 資料損壞暫停條目（2026-12-14 21:17 實作準備） + X68K 三款 SASI HDF intake 入庫（2026-12-14 21:17 ABURNER2/BUBBLE_BOBBLE/GAROU_SP，external，validation=intake） + v1.65 SSF2T 外部引擎佔位移除（2026-12-15 Chang 決定，玩家去 GitHub 找 kingpinzero） + 2026-12-15 info查核（巴哈姆特優先/維基/官方，只取事實簡介自寫）+ intake補入KOUKAI/SAN3/SAN4PK/ETIN/KOUKAI1/PM2-PC98 + 2026-12-15 PC98 intake 十款入庫（PD2D/TAIKOU2/TEK/KOURYUUKI/LIBERTY 引擎、其餘 intake）+ KOUKAI1/2/PM2 更正 active",
+  "note": "誠實標示：identity hash 全未記錄、逐款 gamepad 來源多未稽核、disc 需求未盤點；unknown/null 不得解讀為已驗證或不需要。不含遊戲資產。 info.players/title_en查不到者為null不猜；年份口徑=該平台/台灣中文版，年份分歧見info.note。"
+ },
+ "user_data_policy": {
+  "separated": true,
+  "settings_file": "RetroDOS.ini（F2 設定，逐 code namespace）",
+  "saves_root": "saves\\<code>\\",
+  "covers_root": "Info\\<code>.jpg / .ini（使用者自備）",
+  "private_fields": [
+   "favorites",
+   "recent",
+   "cover_path",
+   "f2_settings",
+   "play_history",
+   "bezel_user_art"
+  ],
+  "upgrade_rule": "更新包不覆蓋使用者資料；舊格式自動遷移；GameDB 只宣告位置不存實際值"
+ },
+ "platform_profiles": [
+  {
+   "platform": "DOS",
+   "detection": "GAME\\<code>\\ 下 detect 檔 + MZ 簽章（PE shadow 排除）",
+   "launch_model": "engines\\<engine> + guest program；RETRODOS_MOUSE_MODE 傳 mouseClass",
+   "display_vocabulary": "4:3 1280x960、F11 濾鏡、Alt+Enter 全螢幕、邊條 240x1080（PAL 試點）",
+   "sound_paths": [
+    "fm_opl",
+    "rix",
+    "gm",
+    "sb_digital"
+   ],
+   "mouse_model": "INT 33h native / 相對值 enhance / none（v1.59）",
+   "save_location": "saves\\<code>\\（與原版分離）",
+   "f2_rows": [
+    "音樂來源",
+    "MIDI 裝置",
+    "OPL 音色",
+    "濾鏡",
+    "手把",
+    "金手指",
+    "滑鼠（依 mouseClass）",
+    "全螢幕邊條",
+    "存檔位置",
+    "原版 SETUP"
+   ]
+  },
+  {
+   "platform": "PC98",
+   "detection": "使用者自備遊戲目錄 + 啟動鏈檔（如 BOOT.COM/TM.EXE）；偵測規則待 KOUKAI2 intake 定案",
+   "launch_model": "RetroPC98/RetroClab98 引擎 + 啟動鏈（Rusty 必須 BOOT.COM）",
+   "display_vocabulary": "4:3、F11 濾鏡/全螢幕（C-Lab）、Alt+Enter；GDC/planar 詞彙留在 PC98 profile，不進 DOS",
+   "sound_paths": [
+    "pc98_fm_ym2608",
+    "unknown"
+   ],
+   "mouse_model": "未盤點；不得套 DOS INT33 分類",
+   "save_location": "saves\\<code>\\（實際路徑待確認）",
+   "f2_rows": [
+    "待與 RetroDOS F2 同步定義（滑鼠列依 PC98 模型）"
+   ]
+  },
+  {
+   "platform": "X68K",
+   "detection": "GAME\\<code>\\ 下使用者自備磁碟映像（.dim/.xdf/.hdm/.d88/.hdf）；Info\\<code>.ini 可指定 Disks 順序",
+   "launch_model": "外部引擎 engines\\neetan.exe（neetandev/neetan fork，BSD-3，非原生 recomp）+ --midi external --midi-device <子字串> + 磁碟映像路徑",
+   "display_vocabulary": "引擎內建 GUI 決定（Alt+Enter 全螢幕等）；F11/F12 不宣稱 RetroDOS 語意（濾鏡/金手指）；邊條為 F2 概念，尚未傳給引擎",
+   "sound_paths": [
+    "x68k_midi_ym3802",
+    "x68k_fm_ym2151"
+   ],
+   "mouse_model": "未盤點；不得套 DOS INT33 分類",
+   "save_location": "saves\\<code>\\（預留，引擎實際使用方式待主線定案）",
+   "f2_rows": [
+    "MIDI 模式（external/off/internal）",
+    "MIDI 裝置子字串（預設 SC-8850）",
+    "機型（概念，尚未傳給引擎）",
+    "全螢幕邊條（概念，尚未傳給引擎）"
+   ]
+  }
+ ],
+ "games": [
+  {
+   "platform": "DOS",
+   "code": "RICH2",
+   "title_cht": "大富翁2",
+   "year": 1993,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "CD/磁片等 edition 差異未盤點，確認後以新 variant key 入庫"
+   },
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "rich2.exe",
+    "revision": "retrodos-v1.59",
+    "revision_note": "v1.59 22 引擎同步"
+   },
+   "identity": {
+    "detect_file": "SS.EXE",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "前端 MZ 簽章檢查（detect 檔）；SHA256/size 尚未記錄"
+   },
+   "launch": {
+    "program": "SS.EXE",
+    "chain": [
+     "SS.EXE"
+    ],
+    "working_dir": "GAME\\RICH2\\",
+    "disc": {
+     "requirement": "unknown",
+     "note": "ISO/CUE 需求未盤點；unknown 不得當作不需要（F2 檢查依據待補）"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "native",
+    "mouse_note": "原版 INT 33h，F2 強化停用（v1.59）",
+    "gamepad": {
+     "source": "unknown",
+     "note": "F1 通用宣稱逐款查手冊+掃描，但逐款來源未稽核入庫，不得假裝已查證"
+    },
+    "cheat": {
+     "status": "declared_unverified",
+     "keys": [
+      "F12/LT"
+     ],
+     "note": "密碼 palette 曾受阻、需手冊；金手指逐款未稽核"
+    },
+    "bezel": "not_synced",
+    "quicksave": "declared_unverified",
+    "midi": {
+     "paths": [
+      "unknown"
+     ],
+     "status": "unknown",
+     "note": "逐款音樂路徑未入庫盤點；F2 音樂來源為通用列"
+    }
+   },
+   "validation": {
+    "overall": "playable_headless",
+    "boot": "verified",
+    "title": "verified",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": 600,
+    "real_machine": "unverified",
+    "notes": [
+     "golden sweep 600 幀（v1.54，21 款）",
+     "latency 未量測",
+     "長線破關/存讀檔全流程未驗證"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\RICH2\\",
+    "settings_namespace": "RICH2",
+    "cover_path_pattern": "Info\\RICH2.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 1,
+    "include": true
+   },
+   "info": {
+    "title_en": "Richman 2",
+    "title_original": null,
+    "genre_cht": "益智棋盤",
+    "developer": "大宇資訊（狂徒創作群）",
+    "publisher": "大宇資訊",
+    "players": "單人／多人",
+    "desc_cht": "在台灣、香港與大富翁城三張地圖上擲骰買地蓋屋，用卡片與神明效果把對手逼到破產。",
+    "note": "年份1993無爭議（日期1/20與2/10兩說）",
+    "sources": [
+     "https://zh.wikipedia.org/wiki/%E5%A4%A7%E5%AF%8C%E7%BF%812",
+     "https://forum.gamer.com.tw/C.php?bsn=972&snA=1690"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "DOS",
+   "code": "SWDA",
+   "title_cht": "軒轅劍外傳 楓之舞",
+   "year": 1995,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "CD/磁片等 edition 差異未盤點，確認後以新 variant key 入庫"
+   },
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "swda.exe",
+    "revision": "retrodos-v1.59",
+    "revision_note": "v1.59 22 引擎同步"
+   },
+   "identity": {
+    "detect_file": "SWDA.EXE",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "前端 MZ 簽章檢查（detect 檔）；SHA256/size 尚未記錄"
+   },
+   "launch": {
+    "program": "SWDA.EXE",
+    "chain": [
+     "SWDA.EXE"
+    ],
+    "working_dir": "GAME\\SWDA\\",
+    "disc": {
+     "requirement": "unknown",
+     "note": "ISO/CUE 需求未盤點；unknown 不得當作不需要（F2 檢查依據待補）"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "enhance",
+    "mouse_note": "非原生，相對值強化（36px/tap、主軸優先，v1.59）",
+    "gamepad": {
+     "source": "unknown",
+     "note": "F1 通用宣稱逐款查手冊+掃描，但逐款來源未稽核入庫，不得假裝已查證"
+    },
+    "cheat": {
+     "status": "located",
+     "keys": [
+      "CAPS LOCK/RT",
+      "F12/LT"
+     ],
+     "note": "共用 SWD2 runtime；逐款位址未在本文檔複核"
+    },
+    "bezel": "not_synced",
+    "quicksave": "declared_unverified",
+    "midi": {
+     "paths": [
+      "rix",
+      "fm_opl"
+     ],
+     "status": "implemented_unverified",
+     "note": "共用 SWD2 RIX 路徑；嘶聲修復待音色確認"
+    }
+   },
+   "validation": {
+    "overall": "playable_headless",
+    "boot": "verified",
+    "title": "verified",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": 600,
+    "real_machine": "unverified",
+    "notes": [
+     "golden sweep 600 幀（v1.54，21 款）",
+     "latency 未量測",
+     "長線破關/存讀檔全流程未驗證"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\SWDA\\",
+    "settings_namespace": "SWDA",
+    "cover_path_pattern": "Info\\SWDA.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 2,
+    "include": true
+   },
+   "info": {
+    "title_en": "Xuan-Yuan Sword: Dance of the Maple Leaves",
+    "title_original": null,
+    "genre_cht": "角色扮演",
+    "developer": "大宇資訊 DOMO 小組",
+    "publisher": "大宇資訊",
+    "players": "1人",
+    "desc_cht": "戰國時代墨家弟子輔子徹追查蜀桑子陰謀，機關術與煉妖壺交織的軒轅劍首部外傳。",
+    "note": "1995-01-06",
+    "sources": [
+     "https://zh.wikipedia.org/wiki/%E8%BB%92%E8%BD%85%E5%8A%8D%E5%A4%96%E5%82%B3_%E6%A5%93%E4%B9%8B%E8%88%9E",
+     "https://forum.gamer.com.tw/Co.php?bsn=1223&sn=157336"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "DOS",
+   "code": "SWD2",
+   "title_cht": "軒轅劍貳",
+   "year": 1994,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "CD/磁片等 edition 差異未盤點，確認後以新 variant key 入庫"
+   },
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "swd2.exe",
+    "revision": "retrodos-v1.59",
+    "revision_note": "v1.59 22 引擎同步"
+   },
+   "identity": {
+    "detect_file": "SWD2.EXE",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "前端 MZ 簽章檢查（detect 檔）；SHA256/size 尚未記錄"
+   },
+   "launch": {
+    "program": "SWD2.EXE",
+    "chain": [
+     "SWD2.EXE"
+    ],
+    "working_dir": "GAME\\SWD2\\",
+    "disc": {
+     "requirement": "unknown",
+     "note": "ISO/CUE 需求未盤點；unknown 不得當作不需要（F2 檢查依據待補）"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "enhance",
+    "mouse_note": "非原生，相對值強化（36px/tap、主軸優先，v1.59）",
+    "gamepad": {
+     "source": "unknown",
+     "note": "F1 通用宣稱逐款查手冊+掃描，但逐款來源未稽核入庫，不得假裝已查證"
+    },
+    "cheat": {
+     "status": "located",
+     "keys": [
+      "CAPS LOCK/RT",
+      "F12/LT"
+     ],
+     "note": "HP/MP、F8 改 F12 資源（金錢/經驗）；v1.55 scripted 驗證 money 40->65535"
+    },
+    "bezel": "not_synced",
+    "quicksave": "declared_unverified",
+    "midi": {
+     "paths": [
+      "rix",
+      "fm_opl"
+     ],
+     "status": "implemented_unverified",
+     "note": "RIX 音樂；外接 MIDI 路徑未確認"
+    }
+   },
+   "validation": {
+    "overall": "playable_confirmed_by_user",
+    "boot": "verified",
+    "title": "verified",
+    "gameplay": "verified",
+    "battle": "verified",
+    "save_load": "verified",
+    "ending": "verified",
+    "headless_frames": 600,
+    "real_machine": "verified",
+    "notes": [
+     "golden sweep 600 幀（v1.54，21 款）",
+     "latency 未量測",
+     "長線破關/存讀檔全流程未驗證"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\SWD2\\",
+    "settings_namespace": "SWD2",
+    "cover_path_pattern": "Info\\SWD2.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 3,
+    "include": true
+   },
+   "info": {
+    "title_en": "Xuan-Yuan Sword 2",
+    "title_original": null,
+    "genre_cht": "角色扮演",
+    "developer": "大宇資訊 DOMO 小組",
+    "publisher": "大宇資訊",
+    "players": "1人",
+    "desc_cht": "何然一行人承接一代未完故事，水墨畫風中首度導入煉妖壺。",
+    "note": "1994-02-08",
+    "sources": [
+     "https://zh.wikipedia.org/wiki/%E8%BB%92%E8%BD%85%E5%8A%8D%E7%B3%BB%E5%88%97",
+     "https://store.steampowered.com/app/1508740/2/?l=tchinese"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "DOS",
+   "code": "YMD",
+   "title_cht": "妖魔道",
+   "year": 1994,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "CD/磁片等 edition 差異未盤點，確認後以新 variant key 入庫"
+   },
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "ymd.exe",
+    "revision": "retrodos-v1.59",
+    "revision_note": "v1.59 22 引擎同步"
+   },
+   "identity": {
+    "detect_file": "GO.EXE",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "前端 MZ 簽章檢查（detect 檔）；SHA256/size 尚未記錄"
+   },
+   "launch": {
+    "program": "GO.EXE",
+    "chain": [
+     "GO.EXE"
+    ],
+    "working_dir": "GAME\\YMD\\",
+    "disc": {
+     "requirement": "unknown",
+     "note": "ISO/CUE 需求未盤點；unknown 不得當作不需要（F2 檢查依據待補）"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "enhance",
+    "mouse_note": "非原生，相對值強化（36px/tap、主軸優先，v1.59）",
+    "gamepad": {
+     "source": "unknown",
+     "note": "F1 通用宣稱逐款查手冊+掃描，但逐款來源未稽核入庫，不得假裝已查證"
+    },
+    "cheat": {
+     "status": "located",
+     "keys": [
+      "CAPS LOCK/RT",
+      "F12/LT"
+     ],
+     "note": "RT 無敵、LT 金錢+恰升一級"
+    },
+    "bezel": "not_synced",
+    "quicksave": "declared_unverified",
+    "midi": {
+     "paths": [
+      "unknown"
+     ],
+     "status": "unknown",
+     "note": "逐款音樂路徑未入庫盤點；F2 音樂來源為通用列"
+    }
+   },
+   "validation": {
+    "overall": "playable_headless",
+    "boot": "verified",
+    "title": "verified",
+    "gameplay": "unverified",
+    "battle": "verified",
+    "save_load": "verified",
+    "ending": "unverified",
+    "headless_frames": 600,
+    "real_machine": "unverified",
+    "notes": [
+     "golden sweep 600 幀（v1.54，21 款）",
+     "latency 未量測",
+     "長線破關/存讀檔全流程未驗證"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\YMD\\",
+    "settings_namespace": "YMD",
+    "cover_path_pattern": "Info\\YMD.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 4,
+    "include": true
+   },
+   "info": {
+    "title_en": null,
+    "title_original": null,
+    "genre_cht": "角色扮演（即時戰鬥）",
+    "developer": "大宇資訊",
+    "publisher": "大宇資訊",
+    "players": null,
+    "desc_cht": "主角為救中火毒的母親踏上旅途，捲入武羅奪取五色鼎、各族相爭的武俠故事。",
+    "note": "官方英文名查不到；1994年8月",
+    "sources": [
+     "https://forum.gamer.com.tw/G2.php?bsn=60402&sn=450",
+     "https://zh.wikipedia.org/wiki/%E5%A4%A7%E5%AE%87%E8%B3%87%E8%A8%8A"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "DOS",
+   "code": "PEVIL",
+   "title_cht": "魔道子",
+   "year": 1993,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "CD/磁片等 edition 差異未盤點，確認後以新 variant key 入庫"
+   },
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "pevil.exe",
+    "revision": "retrodos-v1.59",
+    "revision_note": "v1.59 22 引擎同步"
+   },
+   "identity": {
+    "detect_file": "PLAY.EXE",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "前端 MZ 簽章檢查（detect 檔）；SHA256/size 尚未記錄"
+   },
+   "launch": {
+    "program": "PLAY.EXE",
+    "chain": [
+     "PLAY.EXE"
+    ],
+    "working_dir": "GAME\\PEVIL\\",
+    "disc": {
+     "requirement": "unknown",
+     "note": "ISO/CUE 需求未盤點；unknown 不得當作不需要（F2 檢查依據待補）"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "none",
+    "mouse_note": "原版無滑鼠、強化未支援，F2 明示",
+    "gamepad": {
+     "source": "unknown",
+     "note": "F1 通用宣稱逐款查手冊+掃描，但逐款來源未稽核入庫，不得假裝已查證"
+    },
+    "cheat": {
+     "status": "located",
+     "keys": [
+      "CAPS LOCK",
+      "F8(舊)/F12"
+     ],
+     "note": "無敵、彈藥 999/續關 9；F12 同步狀態待逐款複核"
+    },
+    "bezel": "not_synced",
+    "quicksave": "declared_unverified",
+    "midi": {
+     "paths": [
+      "unknown"
+     ],
+     "status": "unknown",
+     "note": "逐款音樂路徑未入庫盤點；F2 音樂來源為通用列"
+    }
+   },
+   "validation": {
+    "overall": "playable_confirmed_by_user",
+    "boot": "verified",
+    "title": "verified",
+    "gameplay": "verified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": 600,
+    "real_machine": "verified",
+    "notes": [
+     "golden sweep 600 幀（v1.54，21 款）",
+     "latency 未量測",
+     "長線破關/存讀檔全流程未驗證"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\PEVIL\\",
+    "settings_namespace": "PEVIL",
+    "cover_path_pattern": "Info\\PEVIL.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 5,
+    "include": true
+   },
+   "info": {
+    "title_en": null,
+    "title_original": null,
+    "genre_cht": "動作",
+    "developer": "大宇資訊",
+    "publisher": "大宇資訊",
+    "players": null,
+    "desc_cht": "扮演張天師以劍、符咒與炸彈闖過原野與迷宮，逐關擊敗守關魔王。",
+    "note": "官方英文名未證實不採用；1993年7月",
+    "sources": [
+     "https://forum.gamer.com.tw/C.php?bsn=60402&snA=112",
+     "https://zh.wikipedia.org/wiki/%E9%AD%94%E9%81%93%E5%AD%90"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "DOS",
+   "code": "EVILAND",
+   "title_cht": "邪神大地",
+   "year": 1994,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "CD/磁片等 edition 差異未盤點，確認後以新 variant key 入庫"
+   },
+   "status": "paused",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "eviland.exe",
+    "revision": null,
+    "revision_note": "暫停/放棄款未同步 v1.54-v1.59，實際 revision 未記錄"
+   },
+   "identity": {
+    "detect_file": "PLAY.EXE",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "前端 MZ 簽章檢查（detect 檔）；SHA256/size 尚未記錄"
+   },
+   "launch": {
+    "program": "PLAY.EXE",
+    "chain": [
+     "PLAY.EXE"
+    ],
+    "working_dir": "GAME\\EVILAND\\",
+    "disc": {
+     "requirement": "unknown",
+     "note": "ISO/CUE 需求未盤點；unknown 不得當作不需要（F2 檢查依據待補）"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "paused_unsynced",
+    "mouse_note": "暫停款未同步 v1.59",
+    "gamepad": {
+     "source": "manual_verified",
+     "note": "功能選單=Insert 已查證（Start=Insert 等映射）"
+    },
+    "cheat": {
+     "status": "not_located",
+     "keys": [],
+     "note": "暫停；cheats 尚未實作（M2 紀錄）"
+    },
+    "bezel": "not_synced",
+    "quicksave": "unknown",
+    "midi": {
+     "paths": [
+      "unknown"
+     ],
+     "status": "unknown",
+     "note": "逐款音樂路徑未入庫盤點；F2 音樂來源為通用列"
+    }
+   },
+   "validation": {
+    "overall": "paused",
+    "boot": "unknown",
+    "title": "unknown",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": null,
+    "real_machine": "unverified",
+    "notes": [
+     "暫停；功能選單 Insert 已截圖驗證，手把待重測",
+     "latency 未量測",
+     "長線破關/存讀檔全流程未驗證"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\EVILAND\\",
+    "settings_namespace": "EVILAND",
+    "cover_path_pattern": "Info\\EVILAND.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 6,
+    "include": true
+   },
+   "info": {
+    "title_en": null,
+    "title_original": null,
+    "genre_cht": "角色扮演",
+    "developer": "精訊資訊（外部團隊製作）",
+    "publisher": "精訊資訊",
+    "players": "1人",
+    "desc_cht": "聖者以生命封印邪惡五百年，期限將至，勇者須集齊四件神器再戰邪神。",
+    "note": "1994-08-15",
+    "sources": [
+     "https://bgm.tv/subject/340799",
+     "https://forum.gamer.com.tw/Co.php?bsn=60402&sn=1278",
+     "https://www.sfoxstudio.com/10464/how-did-i-get-into-the-game-8/"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "DOS",
+   "code": "DOR",
+   "title_cht": "失落的封印",
+   "year": 1993,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "CD/磁片等 edition 差異未盤點，確認後以新 variant key 入庫"
+   },
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "dor.exe",
+    "revision": "retrodos-v1.59",
+    "revision_note": "v1.59 22 引擎同步"
+   },
+   "identity": {
+    "detect_file": "MEO.EXE",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "前端 MZ 簽章檢查（detect 檔）；SHA256/size 尚未記錄"
+   },
+   "launch": {
+    "program": "MEO.EXE",
+    "chain": [
+     "MEO.EXE"
+    ],
+    "working_dir": "GAME\\DOR\\",
+    "disc": {
+     "requirement": "unknown",
+     "note": "ISO/CUE 需求未盤點；unknown 不得當作不需要（F2 檢查依據待補）"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "native",
+    "mouse_note": "原版 INT 33h，F2 強化停用（v1.59）",
+    "gamepad": {
+     "source": "unknown",
+     "note": "F1 通用宣稱逐款查手冊+掃描，但逐款來源未稽核入庫，不得假裝已查證"
+    },
+    "cheat": {
+     "status": "declared_unverified",
+     "keys": [
+      "CAPS LOCK/RT",
+      "F12/LT"
+     ],
+     "note": "F1 通用宣稱 RT/CAPS 無敵、LT/F12 資源；逐款位址未稽核"
+    },
+    "bezel": "not_synced",
+    "quicksave": "declared_unverified",
+    "midi": {
+     "paths": [
+      "unknown"
+     ],
+     "status": "unknown",
+     "note": "逐款音樂路徑未入庫盤點；F2 音樂來源為通用列"
+    }
+   },
+   "validation": {
+    "overall": "playable_headless",
+    "boot": "verified",
+    "title": "verified",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": 600,
+    "real_machine": "unverified",
+    "notes": [
+     "mouseClass 依現行引擎歸 native，里程碑曾記不呼叫 INT 33h，待實機確認",
+     "golden sweep 600 幀（v1.54，21 款）",
+     "latency 未量測",
+     "長線破關/存讀檔全流程未驗證"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\DOR\\",
+    "settings_namespace": "DOR",
+    "cover_path_pattern": "Info\\DOR.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 7,
+    "include": true
+   },
+   "info": {
+    "title_en": null,
+    "title_original": null,
+    "genre_cht": "角色扮演",
+    "developer": "大宇資訊 DOMO 小組",
+    "publisher": "大宇資訊",
+    "players": null,
+    "desc_cht": "失憶王子亞特南斯遊歷六個王國找回身世，率軍對抗黑暗魔王的歐風奇幻故事。",
+    "note": "官方英文名查不到；1993-08-01",
+    "sources": [
+     "https://home.gamer.com.tw/artwork.php?sn=6340989",
+     "https://forum.gamer.com.tw/C.php?bsn=60402&snA=102"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "DOS",
+   "code": "DFORCE",
+   "title_cht": "光明戰史",
+   "year": 1995,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "CD/磁片等 edition 差異未盤點，確認後以新 variant key 入庫"
+   },
+   "status": "paused",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "dforce.exe",
+    "revision": null,
+    "revision_note": "暫停/放棄款未同步 v1.54-v1.59，實際 revision 未記錄"
+   },
+   "identity": {
+    "detect_file": "DFORCE.EXE",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "前端 MZ 簽章檢查（detect 檔）；SHA256/size 尚未記錄"
+   },
+   "launch": {
+    "program": "DFORCE.EXE",
+    "chain": [
+     "DFORCE.EXE"
+    ],
+    "working_dir": "GAME\\DFORCE\\",
+    "disc": {
+     "requirement": "unknown",
+     "note": "ISO/CUE 需求未盤點；unknown 不得當作不需要（F2 檢查依據待補）"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "paused_unsynced",
+    "mouse_note": "暫停款未同步 v1.59",
+    "gamepad": {
+     "source": "unknown",
+     "note": "F1 通用宣稱逐款查手冊+掃描，但逐款來源未稽核入庫，不得假裝已查證"
+    },
+    "cheat": {
+     "status": "unknown",
+     "keys": [],
+     "note": "暫停/放棄款未盤點"
+    },
+    "bezel": "not_synced",
+    "quicksave": "unknown",
+    "midi": {
+     "paths": [
+      "unknown"
+     ],
+     "status": "unknown",
+     "note": "逐款音樂路徑未入庫盤點；F2 音樂來源為通用列"
+    }
+   },
+   "validation": {
+    "overall": "paused",
+    "boot": "unknown",
+    "title": "unknown",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": null,
+    "real_machine": "unverified",
+    "notes": [
+     "可達劇情畫面、無法推進，非可玩",
+     "latency 未量測",
+     "長線破關/存讀檔全流程未驗證"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\DFORCE\\",
+    "settings_namespace": "DFORCE",
+    "cover_path_pattern": "Info\\DFORCE.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 8,
+    "include": true
+   },
+   "info": {
+    "title_en": "Dragon Force",
+    "title_original": null,
+    "genre_cht": "戰棋角色扮演",
+    "developer": "精訊資訊",
+    "publisher": "精訊資訊",
+    "players": null,
+    "desc_cht": "宮廷魔法師受魔王操控，主角率領多達十二名夥伴以戰棋方式逐關討伐魔王。",
+    "note": "與Sega Saturn同名作無關；1995-03-20（原記1994已修正）",
+    "sources": [
+     "https://home.gamer.com.tw/artwork.php?sn=5627530",
+     "https://www.sfoxstudio.com/list-of-works/"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "DOS",
+   "code": "MG1",
+   "title_cht": "魔神戰記1",
+   "year": 1992,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "CD/磁片等 edition 差異未盤點，確認後以新 variant key 入庫"
+   },
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "mg1.exe",
+    "revision": "retrodos-v1.59",
+    "revision_note": "v1.59 22 引擎同步"
+   },
+   "identity": {
+    "detect_file": "MG1.EXE",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "前端 MZ 簽章檢查（detect 檔）；SHA256/size 尚未記錄"
+   },
+   "launch": {
+    "program": "MG1.EXE",
+    "chain": [
+     "MG1.EXE"
+    ],
+    "working_dir": "GAME\\MG1\\",
+    "disc": {
+     "requirement": "unknown",
+     "note": "ISO/CUE 需求未盤點；unknown 不得當作不需要（F2 檢查依據待補）"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "enhance",
+    "mouse_note": "非原生，相對值強化（36px/tap、主軸優先，v1.59）",
+    "gamepad": {
+     "source": "unknown",
+     "note": "F1 通用宣稱逐款查手冊+掃描，但逐款來源未稽核入庫，不得假裝已查證"
+    },
+    "cheat": {
+     "status": "declared_unverified",
+     "keys": [
+      "CAPS LOCK/RT",
+      "F12/LT"
+     ],
+     "note": "F1 通用宣稱 RT/CAPS 無敵、LT/F12 資源；逐款位址未稽核"
+    },
+    "bezel": "not_synced",
+    "quicksave": "declared_unverified",
+    "midi": {
+     "paths": [
+      "unknown"
+     ],
+     "status": "unknown",
+     "note": "逐款音樂路徑未入庫盤點；F2 音樂來源為通用列"
+    }
+   },
+   "validation": {
+    "overall": "playable_headless",
+    "boot": "verified",
+    "title": "verified",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": 600,
+    "real_machine": "unverified",
+    "notes": [
+     "golden sweep 600 幀（v1.54，21 款）",
+     "latency 未量測",
+     "長線破關/存讀檔全流程未驗證"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\MG1\\",
+    "settings_namespace": "MG1",
+    "cover_path_pattern": "Info\\MG1.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 9,
+    "include": true
+   },
+   "info": {
+    "title_en": null,
+    "title_original": "魔神戰記",
+    "genre_cht": "角色扮演",
+    "developer": "大宇資訊",
+    "publisher": "大宇資訊",
+    "players": null,
+    "desc_cht": "亞特斯前往魔族世界尋母，在多種族並存的賽亞星上阻止大魔王的陰謀。",
+    "note": "1992-12-20",
+    "sources": [
+     "https://forum.gamer.com.tw/C.php?bsn=60402&snA=102",
+     "https://bangumi.tv/subject/333712"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "DOS",
+   "code": "MG2",
+   "title_cht": "魔神戰記2",
+   "year": 1997,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "CD/磁片等 edition 差異未盤點，確認後以新 variant key 入庫"
+   },
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "mg2.exe",
+    "revision": "retrodos-v1.59",
+    "revision_note": "v1.59 22 引擎同步"
+   },
+   "identity": {
+    "detect_file": "MG2.EXE",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "前端 MZ 簽章檢查（detect 檔）；SHA256/size 尚未記錄"
+   },
+   "launch": {
+    "program": "MG2.EXE",
+    "chain": [
+     "MG2.EXE"
+    ],
+    "working_dir": "GAME\\MG2\\",
+    "disc": {
+     "requirement": "unknown",
+     "note": "ISO/CUE 需求未盤點；unknown 不得當作不需要（F2 檢查依據待補）"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "enhance",
+    "mouse_note": "非原生，相對值強化（36px/tap、主軸優先，v1.59）",
+    "gamepad": {
+     "source": "unknown",
+     "note": "F1 通用宣稱逐款查手冊+掃描，但逐款來源未稽核入庫，不得假裝已查證"
+    },
+    "cheat": {
+     "status": "declared_unverified",
+     "keys": [
+      "CAPS LOCK/RT",
+      "F12/LT"
+     ],
+     "note": "F1 通用宣稱 RT/CAPS 無敵、LT/F12 資源；逐款位址未稽核"
+    },
+    "bezel": "not_synced",
+    "quicksave": "declared_unverified",
+    "midi": {
+     "paths": [
+      "unknown"
+     ],
+     "status": "unknown",
+     "note": "逐款音樂路徑未入庫盤點；F2 音樂來源為通用列"
+    }
+   },
+   "validation": {
+    "overall": "playable_headless",
+    "boot": "verified",
+    "title": "verified",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": 600,
+    "real_machine": "unverified",
+    "notes": [
+     "golden sweep 600 幀（v1.54，21 款）",
+     "latency 未量測",
+     "長線破關/存讀檔全流程未驗證"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\MG2\\",
+    "settings_namespace": "MG2",
+    "cover_path_pattern": "Info\\MG2.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 10,
+    "include": true
+   },
+   "info": {
+    "title_en": null,
+    "title_original": null,
+    "genre_cht": "角色扮演",
+    "developer": "大宇資訊",
+    "publisher": "大宇資訊",
+    "players": null,
+    "desc_cht": "保安隊員亞特斯阻止魔皇帝集齊三件神器求取不死，帶愛情悲劇色彩的斜角視角故事。",
+    "note": "年份分歧：維基作1997-01-15，巴哈舊總表作1996，採1997並註明",
+    "sources": [
+     "https://zh.wikipedia.org/wiki/%E5%A4%A7%E5%AE%87%E8%B3%87%E8%A8%8A",
+     "https://forum.gamer.com.tw/G2.php?bsn=60402&sn=450"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "DOS",
+   "code": "DIF",
+   "title_cht": "雷射坦克",
+   "year": 1991,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "CD/磁片等 edition 差異未盤點，確認後以新 variant key 入庫"
+   },
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "dif.exe",
+    "revision": "retrodos-v1.59",
+    "revision_note": "v1.59 22 引擎同步"
+   },
+   "identity": {
+    "detect_file": "TANK1.EXE",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "前端 MZ 簽章檢查（detect 檔）；SHA256/size 尚未記錄"
+   },
+   "launch": {
+    "program": "TANK1.EXE",
+    "chain": [
+     "TANK1.EXE"
+    ],
+    "working_dir": "GAME\\DIF\\",
+    "disc": {
+     "requirement": "unknown",
+     "note": "ISO/CUE 需求未盤點；unknown 不得當作不需要（F2 檢查依據待補）"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "enhance",
+    "mouse_note": "非原生，相對值強化（36px/tap、主軸優先，v1.59）",
+    "gamepad": {
+     "source": "unknown",
+     "note": "F1 通用宣稱逐款查手冊+掃描，但逐款來源未稽核入庫，不得假裝已查證"
+    },
+    "cheat": {
+     "status": "located",
+     "keys": [
+      "F12/LT",
+      "RT"
+     ],
+     "note": "v1.55 scripted：F12/LT resources + god mode；RT 無敵、LT 炸彈/命"
+    },
+    "bezel": "not_synced",
+    "quicksave": "declared_unverified",
+    "midi": {
+     "paths": [
+      "unknown"
+     ],
+     "status": "unknown",
+     "note": "逐款音樂路徑未入庫盤點；F2 音樂來源為通用列"
+    }
+   },
+   "validation": {
+    "overall": "playable_headless",
+    "boot": "verified",
+    "title": "verified",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": 600,
+    "real_machine": "unverified",
+    "notes": [
+     "golden sweep 600 幀（v1.54，21 款）",
+     "latency 未量測",
+     "長線破關/存讀檔全流程未驗證",
+     "Stage 1 已驗證（v1.15）"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\DIF\\",
+    "settings_namespace": "DIF",
+    "cover_path_pattern": "Info\\DIF.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 11,
+    "include": true
+   },
+   "info": {
+    "title_en": "DIF-1 Laser Tank",
+    "title_original": null,
+    "genre_cht": "射擊",
+    "developer": "大宇資訊",
+    "publisher": "大宇資訊",
+    "players": null,
+    "desc_cht": "在迷宮式戰場駕駛雷射坦克殲滅四角湧入的敵軍，撿字母強化火力與防禦。",
+    "note": "1991",
+    "sources": [
+     "https://forum.gamer.com.tw/G2.php?bsn=60402&sn=450",
+     "https://retrogek.com/action/dif-1-laser-tank/"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "DOS",
+   "code": "AIR",
+   "title_cht": "爆笑出擊",
+   "year": 1992,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "CD/磁片等 edition 差異未盤點，確認後以新 variant key 入庫"
+   },
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "air.exe",
+    "revision": "retrodos-v1.59",
+    "revision_note": "v1.59 22 引擎同步"
+   },
+   "identity": {
+    "detect_file": "AIR.EXE",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "前端 MZ 簽章檢查（detect 檔）；SHA256/size 尚未記錄"
+   },
+   "launch": {
+    "program": "AIR.EXE",
+    "chain": [
+     "AIR.EXE"
+    ],
+    "working_dir": "GAME\\AIR\\",
+    "disc": {
+     "requirement": "unknown",
+     "note": "ISO/CUE 需求未盤點；unknown 不得當作不需要（F2 檢查依據待補）"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "enhance",
+    "mouse_note": "非原生，相對值強化（36px/tap、主軸優先，v1.59）",
+    "gamepad": {
+     "source": "unknown",
+     "note": "F1 通用宣稱逐款查手冊+掃描，但逐款來源未稽核入庫，不得假裝已查證"
+    },
+    "cheat": {
+     "status": "declared_unverified",
+     "keys": [
+      "CAPS LOCK/RT",
+      "F12/LT"
+     ],
+     "note": "F1 通用宣稱 RT/CAPS 無敵、LT/F12 資源；逐款位址未稽核"
+    },
+    "bezel": "not_synced",
+    "quicksave": "declared_unverified",
+    "midi": {
+     "paths": [
+      "unknown"
+     ],
+     "status": "unknown",
+     "note": "逐款音樂路徑未入庫盤點；F2 音樂來源為通用列"
+    }
+   },
+   "validation": {
+    "overall": "playable_headless",
+    "boot": "verified",
+    "title": "verified",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": 600,
+    "real_machine": "unverified",
+    "notes": [
+     "golden sweep 600 幀（v1.54，21 款）",
+     "latency 未量測",
+     "長線破關/存讀檔全流程未驗證"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\AIR\\",
+    "settings_namespace": "AIR",
+    "cover_path_pattern": "Info\\AIR.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 12,
+    "include": true
+   },
+   "info": {
+    "title_en": null,
+    "title_original": null,
+    "genre_cht": "射擊（橫版捲軸）",
+    "developer": "大宇資訊",
+    "publisher": "大宇資訊",
+    "players": null,
+    "desc_cht": "駕著Q版飛船迎戰造型滑稽的外星怪物，以六種武器系統搞笑救地球。",
+    "note": "官方英文名查不到；1992年12月",
+    "sources": [
+     "https://forum.gamer.com.tw/C.php?bsn=60402&snA=102",
+     "https://www.douban.com/game/27034493/"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "DOS",
+   "code": "DIF2",
+   "title_cht": "幻象雷電",
+   "year": 1993,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "CD/磁片等 edition 差異未盤點，確認後以新 variant key 入庫"
+   },
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "dif2.exe",
+    "revision": "retrodos-v1.59",
+    "revision_note": "v1.59 22 引擎同步"
+   },
+   "identity": {
+    "detect_file": "DIF-2.EXE",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "前端 MZ 簽章檢查（detect 檔）；SHA256/size 尚未記錄"
+   },
+   "launch": {
+    "program": "DIF-2.EXE",
+    "chain": [
+     "DIF-2.EXE"
+    ],
+    "working_dir": "GAME\\DIF2\\",
+    "disc": {
+     "requirement": "unknown",
+     "note": "ISO/CUE 需求未盤點；unknown 不得當作不需要（F2 檢查依據待補）"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "enhance",
+    "mouse_note": "非原生，相對值強化（36px/tap、主軸優先，v1.59）",
+    "gamepad": {
+     "source": "unknown",
+     "note": "F1 通用宣稱逐款查手冊+掃描，但逐款來源未稽核入庫，不得假裝已查證"
+    },
+    "cheat": {
+     "status": "declared_unverified",
+     "keys": [
+      "CAPS LOCK/RT",
+      "F12/LT"
+     ],
+     "note": "F1 通用宣稱 RT/CAPS 無敵、LT/F12 資源；逐款位址未稽核"
+    },
+    "bezel": "not_synced",
+    "quicksave": "declared_unverified",
+    "midi": {
+     "paths": [
+      "unknown"
+     ],
+     "status": "unknown",
+     "note": "逐款音樂路徑未入庫盤點；F2 音樂來源為通用列"
+    }
+   },
+   "validation": {
+    "overall": "playable_headless",
+    "boot": "verified",
+    "title": "verified",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": 600,
+    "real_machine": "unverified",
+    "notes": [
+     "golden sweep 600 幀（v1.54，21 款）",
+     "latency 未量測",
+     "長線破關/存讀檔全流程未驗證"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\DIF2\\",
+    "settings_namespace": "DIF2",
+    "cover_path_pattern": "Info\\DIF2.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 13,
+    "include": true
+   },
+   "info": {
+    "title_en": "Mirage Thunder",
+    "title_original": null,
+    "genre_cht": "射擊（縱版捲軸）",
+    "developer": "大宇資訊",
+    "publisher": "大宇資訊",
+    "players": null,
+    "desc_cht": "船艦遭不明生物襲擊擄走船員，駕駛幻象雷電追擊敵方堡壘救援。",
+    "note": "亦稱DIF-2；1993年8月",
+    "sources": [
+     "https://bgm.tv/subject/334387",
+     "https://forum.gamer.com.tw/Co.php?bsn=60402&sn=1278"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "DOS",
+   "code": "PM2",
+   "title_cht": "美少女夢工場2",
+   "year": 1994,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "CD/磁片等 edition 差異未盤點，確認後以新 variant key 入庫"
+   },
+   "status": "paused",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "pms.exe",
+    "revision": null,
+    "revision_note": "暫停/放棄款未同步 v1.54-v1.59，實際 revision 未記錄"
+   },
+   "identity": {
+    "detect_file": "PM2.EXE",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "前端 MZ 簽章檢查（detect 檔）；SHA256/size 尚未記錄"
+   },
+   "launch": {
+    "program": "PM2.EXE",
+    "chain": [
+     "PM2.EXE"
+    ],
+    "working_dir": "GAME\\PM2\\",
+    "disc": {
+     "requirement": "unknown",
+     "note": "ISO/CUE 需求未盤點；unknown 不得當作不需要（F2 檢查依據待補）"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "paused_unsynced",
+    "mouse_note": "暫停款未同步 v1.59",
+    "gamepad": {
+     "source": "unknown",
+     "note": "F1 通用宣稱逐款查手冊+掃描，但逐款來源未稽核入庫，不得假裝已查證"
+    },
+    "cheat": {
+     "status": "unknown",
+     "keys": [],
+     "note": "暫停/放棄款未盤點"
+    },
+    "bezel": "not_synced",
+    "quicksave": "unknown",
+    "midi": {
+     "paths": [
+      "unknown"
+     ],
+     "status": "unknown",
+     "note": "逐款音樂路徑未入庫盤點；F2 音樂來源為通用列"
+    }
+   },
+   "validation": {
+    "overall": "paused",
+    "boot": "unknown",
+    "title": "unknown",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": null,
+    "real_machine": "unverified",
+    "notes": [
+     "latency 未量測",
+     "長線破關/存讀檔全流程未驗證"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\PM2\\",
+    "settings_namespace": "PM2",
+    "cover_path_pattern": "Info\\PM2.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 14,
+    "include": true
+   },
+   "info": {
+    "title_en": "Princess Maker 2",
+    "title_original": "プリンセスメーカー2",
+    "genre_cht": "育成模擬",
+    "developer": "GAINAX",
+    "publisher": "精訊資訊（台灣中文版）",
+    "players": null,
+    "desc_cht": "玩家以養父身分安排課程與打工，把受託的女孩從童年培育到成年，走向由養育方式決定的各種人生。",
+    "note": "年份口徑=台灣中文DOS版1994-04-02；日文原版1993-06-15",
+    "sources": [
+     "https://acg.gamer.com.tw/acgDetail.php?s=17030",
+     "https://cdosgame.simagame.me/topics/%E7%BE%8E%E5%B0%91%E5%A5%B3%E5%A4%A2%E5%B7%A5%E5%A0%B4%E7%B3%BB%E5%88%97%E5%8C%85%E8%A3%9D%E7%89%88%E6%9C%AC%E8%80%83/"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "DOS",
+   "code": "PM",
+   "title_cht": "美少女夢工場",
+   "year": 1992,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "CD/磁片等 edition 差異未盤點，確認後以新 variant key 入庫"
+   },
+   "status": "paused",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "pms.exe",
+    "revision": null,
+    "revision_note": "暫停/放棄款未同步 v1.54-v1.59，實際 revision 未記錄"
+   },
+   "identity": {
+    "detect_file": "AUTOEXEC.EXE",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "前端 MZ 簽章檢查（detect 檔）；SHA256/size 尚未記錄"
+   },
+   "launch": {
+    "program": "AUTOEXEC.EXE",
+    "chain": [
+     "AUTOEXEC.EXE"
+    ],
+    "working_dir": "GAME\\PM\\",
+    "disc": {
+     "requirement": "unknown",
+     "note": "ISO/CUE 需求未盤點；unknown 不得當作不需要（F2 檢查依據待補）"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "paused_unsynced",
+    "mouse_note": "暫停款未同步 v1.59",
+    "gamepad": {
+     "source": "unknown",
+     "note": "F1 通用宣稱逐款查手冊+掃描，但逐款來源未稽核入庫，不得假裝已查證"
+    },
+    "cheat": {
+     "status": "unknown",
+     "keys": [],
+     "note": "暫停/放棄款未盤點"
+    },
+    "bezel": "not_synced",
+    "quicksave": "unknown",
+    "midi": {
+     "paths": [
+      "unknown"
+     ],
+     "status": "unknown",
+     "note": "逐款音樂路徑未入庫盤點；F2 音樂來源為通用列"
+    }
+   },
+   "validation": {
+    "overall": "paused",
+    "boot": "unknown",
+    "title": "unknown",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": null,
+    "real_machine": "unverified",
+    "notes": [
+     "形狀很差，暫停不刪",
+     "latency 未量測",
+     "長線破關/存讀檔全流程未驗證"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\PM\\",
+    "settings_namespace": "PM",
+    "cover_path_pattern": "Info\\PM.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 15,
+    "include": true
+   },
+   "info": {
+    "title_en": "Princess Maker",
+    "title_original": "プリンセスメーカー",
+    "genre_cht": "育成模擬",
+    "developer": "GAINAX",
+    "publisher": "精訊資訊（台灣中文版）",
+    "players": null,
+    "desc_cht": "玩家受託撫養小女孩長大，透過教育與打工的取捨塑造她的能力與未來結局。",
+    "note": "年份口徑=台灣中文DOS版1992-09-20；日文原版1991-05-24",
+    "sources": [
+     "https://gnn.gamer.com.tw/detail.php?sn=32616",
+     "https://cdosgame.simagame.me/topics/%E7%BE%8E%E5%B0%91%E5%A5%B3%E5%A4%A2%E5%B7%A5%E5%A0%B4%E7%B3%BB%E5%88%97%E5%8C%85%E8%A3%9D%E7%89%88%E6%9C%AC%E8%80%83/"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "DOS",
+   "code": "ANGEL",
+   "title_cht": "天使帝國",
+   "year": 1993,
+   "variant": {
+    "key": "angel1",
+    "label": "天使帝國1（ANGEL2 為另一條目，資料損壞暫停中；同名 GO.EXE 不可混放）",
+    "note": "CD/磁片等 edition 差異未盤點，確認後以新 variant key 入庫"
+   },
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "angel.exe",
+    "revision": "retrodos-v1.59",
+    "revision_note": "v1.59 22 引擎同步"
+   },
+   "identity": {
+    "detect_file": "U.EXE",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "前端 MZ 簽章檢查（detect 檔）；SHA256/size 尚未記錄"
+   },
+   "launch": {
+    "program": "U.EXE",
+    "chain": [
+     "U.EXE"
+    ],
+    "working_dir": "GAME\\ANGEL\\",
+    "disc": {
+     "requirement": "unknown",
+     "note": "ISO/CUE 需求未盤點；unknown 不得當作不需要（F2 檢查依據待補）"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "native",
+    "mouse_note": "原版 INT 33h，F2 強化停用（v1.59）",
+    "gamepad": {
+     "source": "unknown",
+     "note": "F1 通用宣稱逐款查手冊+掃描，但逐款來源未稽核入庫，不得假裝已查證"
+    },
+    "cheat": {
+     "status": "original_secret",
+     "keys": [
+      "F10"
+     ],
+     "note": "guest F10=原版秘技電腦控制（v1.58 還給遊戲）；資源金手指逐款未稽核"
+    },
+    "bezel": "not_synced",
+    "quicksave": "declared_unverified",
+    "midi": {
+     "paths": [
+      "unknown"
+     ],
+     "status": "unknown",
+     "note": "逐款音樂路徑未入庫盤點；F2 音樂來源為通用列"
+    }
+   },
+   "validation": {
+    "overall": "playable_headless",
+    "boot": "verified",
+    "title": "verified",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": 3000,
+    "real_machine": "unverified",
+    "notes": [
+     "v1.58 解除暫停；滑鼠右側三格待真 Windows 重測",
+     "boot 3000 frames exit 0、unknown ports 0",
+     "latency 未量測",
+     "長線破關/存讀檔全流程未驗證"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\ANGEL\\",
+    "settings_namespace": "ANGEL",
+    "cover_path_pattern": "Info\\ANGEL.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 16,
+    "include": true
+   },
+   "info": {
+    "title_en": "Empire of the Angel",
+    "title_original": null,
+    "genre_cht": "回合制策略戰棋",
+    "developer": "大宇資訊",
+    "publisher": "大宇資訊",
+    "players": null,
+    "desc_cht": "全女性角色登場的回合制戰棋，玩家率領妮雅的軍隊在愛斯嘉大陸上為王國復興而戰。",
+    "note": "1993年3月",
+    "sources": [
+     "https://zh.wikipedia.org/wiki/%E5%A4%A9%E4%BD%BF%E5%B8%9D%E5%9C%8B%E7%B3%BB%E5%88%97",
+     "https://bangumi.tv/subject/36650"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "DOS",
+   "code": "ANGEL2",
+   "title_cht": "天使帝國2",
+   "year": 1994,
+   "variant": {
+    "key": "default",
+    "label": "預設版（完好副本）",
+    "note": "2026-12-14 Chang 上傳 ANGEL2.zip（密碼含前導空格），9 SWF 完好非全零，CRC 全過"
+   },
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "angel2.exe",
+    "revision": "2026-12-14-intact",
+    "revision_note": "2026-12-14 完好資料整合：headless 60000 幀開場故事完整播放、OPL keyon、unknown ports 0；標題選單/地圖/戰鬥/存讀檔待驗；先報告不交付更新"
+   },
+   "identity": {
+    "detect_file": "AG2.JS3",
+    "sha256": "dfb566b84f56832f7d923925d20abeb8313cca488f4f1a14636d47456e96ce16",
+    "size_bytes": 29603,
+    "identity_status": "recorded",
+    "signature_check": "detect 用二代獨有 AG2.JS3 定向 GAME\\ANGEL2\\；GO.EXE SHA256/size 已記錄"
+   },
+   "launch": {
+    "program": "GO.EXE",
+    "chain": [
+     "GO.EXE"
+    ],
+    "working_dir": "GAME\\ANGEL2\\",
+    "disc": {
+     "requirement": "unknown",
+     "note": "ISO/CUE 需求未盤點；unknown 不得當作不需要（F2 檢查依據待補）"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案",
+     "完好 9 個 SWF（B/BK/C/D/E/MUSIC/SAY/NUM/MAP）"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "native",
+    "mouse_note": "native INT 33h；完好版 guest 仍設範圍 0..5112x0..3192，確認原版縮放非損壞所致；點擊座標待實機驗",
+    "gamepad": {
+     "source": "manual_verified",
+     "note": "手冊/攻略：Space 確認、Enter 取消、Tab 全體指令、Esc 功能、F1 全體休息、F2 跟隨、F3 自由、F4 撤退；A=Space X/Select=Tab Y=Enter B/Start=Esc LB=F1 RB=F11 RT=CAPS LT=F12；未實機驗"
+    },
+    "cheat": {
+     "status": "original_secret",
+     "keys": [
+      "CAPS",
+      "F12"
+     ],
+     "note": "原版秘技小鍵盤1,3,5放開+S,W,F後 Caps+F3敵全滅/F4/F5/F6/F10/M/J/U（web 攻略，未驗證）；CAPS/RT 送解鎖序列、F12/LT 送解鎖+Caps+F3，guest F8/F10 已還給遊戲；資料損壞未驗證"
+    },
+    "bezel": "not_synced",
+    "quicksave": "unknown",
+    "midi": {
+     "paths": [
+      "fm_opl"
+     ],
+     "status": "implemented_unverified",
+     "note": "MUSIC.SWF 完好，headless OPL keyon 12649 edges（60000 幀）；SET.TXT=Y13；MIDI 路徑未確認"
+    }
+   },
+   "validation": {
+    "overall": "partial",
+    "boot": "verified",
+    "title": "unverified",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": 60000,
+    "real_machine": "unverified",
+    "notes": [
+     "2026-12-14 ANGEL2.zip 九 SWF 完好：nonzero 46.5%-99.5%，CRC 全過，密碼實際含前導空格",
+     "headless 無 guard 60000 幀開場故事播放，OPL keyon，unknown ports 0，exit 0",
+     "滑鼠範圍 0..5112x0..3192 完好版仍出現，屬原版縮放",
+     "標題選單/地圖/戰鬥/存讀檔/秘技/實機未驗",
+     "latency 未量測"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\ANGEL2\\",
+    "settings_namespace": "ANGEL2",
+    "cover_path_pattern": "Info\\ANGEL2.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 17,
+    "include": true
+   },
+   "info": {
+    "title_en": "Empire of the Angel 2",
+    "title_original": null,
+    "genre_cht": "策略戰棋",
+    "developer": "大宇資訊",
+    "publisher": "大宇資訊",
+    "players": "1人",
+    "desc_cht": "系列二代改採單線劇情，兵種與戰役大幅增加，並加入語音系統。",
+    "note": "1994-10-01",
+    "sources": [
+     "https://home.gamer.com.tw/artwork.php?sn=3209889",
+     "https://zh.wikipedia.org/wiki/%E5%A4%A9%E4%BD%BF%E5%B8%9D%E5%9C%8B%E7%B3%BB%E5%88%97"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "DOS",
+   "code": "BATTLEEU",
+   "title_cht": "坦克大決戰",
+   "year": 1993,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "CD/磁片等 edition 差異未盤點，確認後以新 variant key 入庫"
+   },
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "battleeu.exe",
+    "revision": "2026-12-15 intake",
+    "revision_note": "既有 engine，2026-12-15 同步 F11 濾鏡/F12 金手指/Alt+Enter/europe 鏈"
+   },
+   "identity": {
+    "detect_file": "EURMAP.GDV",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "前端 MZ 簽章檢查（detect 檔）；SHA256/size 尚未記錄"
+   },
+   "launch": {
+    "program": "TANK.BAT",
+    "chain": [
+     "TITLE.EXE",
+     "TANK.EXE"
+    ],
+    "working_dir": "GAME\\BATTLEEU\\",
+    "disc": {
+     "requirement": "unknown",
+     "note": "ISO/CUE 需求未盤點；unknown 不得當作不需要（F2 檢查依據待補）"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "native",
+    "mouse_note": "選單手形游標，INT33 原生",
+    "gamepad": {
+     "source": "unknown",
+     "note": "F1 通用宣稱逐款查手冊+掃描，但逐款來源未稽核入庫，不得假裝已查證"
+    },
+    "cheat": {
+     "status": "located",
+     "keys": [
+      "F12"
+     ],
+     "note": "無金錢概念；F12 pattern patch（europe TANK.EXE 唯一命中驗證）：命/空襲/坦克SHL/城堡SHL 不減，原檔不動；舊 SHOWTANK 版無 pattern 誠實 no-op"
+    },
+    "bezel": "supported",
+    "quicksave": "unknown",
+    "midi": {
+     "paths": [
+      "unknown"
+     ],
+     "status": "unknown",
+     "note": "逐款音樂路徑未入庫盤點；F2 音樂來源為通用列"
+    }
+   },
+   "validation": {
+    "overall": "playable_headless",
+    "boot": "verified",
+    "title": "verified",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": 2500,
+    "real_machine": "unverified",
+    "notes": [
+     "2026-12-15 解暫停：europe 完好版 headless 到選單（陣營/選關密碼/離開）",
+     "F12 四 pattern 全命中驗證（08a55h/08bd1h/0c02fh/0c715h）",
+     "舊版鏈 TANKTTL/SHOWTANK 仍自動偵測",
+     "實機 Windows 未驗",
+     "存讀檔/戰鬥/結局未驗"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\BATTLEEU\\",
+    "settings_namespace": "BATTLEEU",
+    "cover_path_pattern": "Info\\BATTLEEU.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 18,
+    "include": true
+   },
+   "info": {
+    "title_en": null,
+    "title_original": null,
+    "genre_cht": "動作射擊",
+    "developer": "光譜資訊",
+    "publisher": "光譜資訊",
+    "players": null,
+    "desc_cht": "以二戰為背景、45度斜角畫面的坦克射擊，可選德軍或盟軍作戰。",
+    "note": "1993",
+    "sources": [
+     "https://forum.gamer.com.tw/G2.php?bsn=60402&sn=342"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "DOS",
+   "code": "FD",
+   "title_cht": "炎龍騎士團",
+   "year": 1994,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "CD/磁片等 edition 差異未盤點，確認後以新 variant key 入庫"
+   },
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "fd1.exe",
+    "revision": "retrodos-v1.59",
+    "revision_note": "v1.59 22 引擎同步"
+   },
+   "identity": {
+    "detect_file": "FD.EXE",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "前端 MZ 簽章檢查（detect 檔）；SHA256/size 尚未記錄"
+   },
+   "launch": {
+    "program": "FD.EXE",
+    "chain": [
+     "FD.EXE"
+    ],
+    "working_dir": "GAME\\FD\\",
+    "disc": {
+     "requirement": "unknown",
+     "note": "ISO/CUE 需求未盤點；unknown 不得當作不需要（F2 檢查依據待補）"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "native",
+    "mouse_note": "原版 INT 33h，F2 強化停用（v1.59）",
+    "gamepad": {
+     "source": "unknown",
+     "note": "F1 通用宣稱逐款查手冊+掃描，但逐款來源未稽核入庫，不得假裝已查證"
+    },
+    "cheat": {
+     "status": "declared_unverified",
+     "keys": [
+      "CAPS LOCK/RT",
+      "F12/LT"
+     ],
+     "note": "F1 通用宣稱 RT/CAPS 無敵、LT/F12 資源；逐款位址未稽核"
+    },
+    "bezel": "not_synced",
+    "quicksave": "declared_unverified",
+    "midi": {
+     "paths": [
+      "unknown"
+     ],
+     "status": "unknown",
+     "note": "逐款音樂路徑未入庫盤點；F2 音樂來源為通用列"
+    }
+   },
+   "validation": {
+    "overall": "playable_headless",
+    "boot": "verified",
+    "title": "verified",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": 600,
+    "real_machine": "unverified",
+    "notes": [
+     "golden sweep 600 幀（v1.54，21 款）",
+     "latency 未量測",
+     "長線破關/存讀檔全流程未驗證"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\FD\\",
+    "settings_namespace": "FD",
+    "cover_path_pattern": "Info\\FD.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 19,
+    "include": true
+   },
+   "info": {
+    "title_en": "Flame Dragon Knights",
+    "title_original": "炎龍騎士團 邪神之封印",
+    "genre_cht": "回合制戰棋角色扮演",
+    "developer": "漢堂國際資訊",
+    "publisher": "智冠科技",
+    "players": null,
+    "desc_cht": "羅特帝亞王子雷特得知身世後踏上復國之路的劍與魔法戰棋，是漢堂的成名作。",
+    "note": "1994年5月",
+    "sources": [
+     "https://gnn.gamer.com.tw/detail.php?sn=101000",
+     "https://zh.wikipedia.org/wiki/%E7%82%8E%E9%BE%8D%E9%A8%8E%E5%A3%AB%E5%9C%98%E7%B3%BB%E5%88%97"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "DOS",
+   "code": "FD2",
+   "title_cht": "炎龍騎士團2",
+   "year": 1995,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "CD/磁片等 edition 差異未盤點，確認後以新 variant key 入庫"
+   },
+   "status": "abandoned",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "fd2.exe",
+    "revision": null,
+    "revision_note": "暫停/放棄款未同步 v1.54-v1.59，實際 revision 未記錄"
+   },
+   "identity": {
+    "detect_file": "FD2.EXE",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "前端 MZ 簽章檢查（detect 檔）；SHA256/size 尚未記錄"
+   },
+   "launch": {
+    "program": "FD2.EXE",
+    "chain": [
+     "FD2.EXE"
+    ],
+    "working_dir": "GAME\\FD2\\",
+    "disc": {
+     "requirement": "unknown",
+     "note": "ISO/CUE 需求未盤點；unknown 不得當作不需要（F2 檢查依據待補）"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "paused_unsynced",
+    "mouse_note": "暫停款未同步 v1.59",
+    "gamepad": {
+     "source": "unknown",
+     "note": "F1 通用宣稱逐款查手冊+掃描，但逐款來源未稽核入庫，不得假裝已查證"
+    },
+    "cheat": {
+     "status": "unknown",
+     "keys": [],
+     "note": "暫停/放棄款未盤點"
+    },
+    "bezel": "not_synced",
+    "quicksave": "unknown",
+    "midi": {
+     "paths": [
+      "unknown"
+     ],
+     "status": "unknown",
+     "note": "逐款音樂路徑未入庫盤點；F2 音樂來源為通用列"
+    }
+   },
+   "validation": {
+    "overall": "abandoned",
+    "boot": "unknown",
+    "title": "unknown",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": null,
+    "real_machine": "unverified",
+    "notes": [
+     "DOS/4GW，2026-12-14 放棄，勿復活；F1 現行未標（暫停），與 abandoned 狀態不一致，待 Chang 決定標示",
+     "latency 未量測",
+     "長線破關/存讀檔全流程未驗證"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\FD2\\",
+    "settings_namespace": "FD2",
+    "cover_path_pattern": "Info\\FD2.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 20,
+    "include": true
+   },
+   "info": {
+    "title_en": "Flame Dragon Knights 2: Legend of Golden Castle",
+    "title_original": "炎龍騎士團II 黃金城之謎",
+    "genre_cht": "回合制戰棋角色扮演",
+    "developer": "漢堂國際資訊",
+    "publisher": "漢堂國際資訊",
+    "players": null,
+    "desc_cht": "前作十八年後，索爾護送失憶少女悠妮回家，捲入黃金城之謎。",
+    "note": "1995年7月",
+    "sources": [
+     "https://zh.wikipedia.org/wiki/%E7%82%8E%E9%BE%8D%E9%A8%8E%E5%A3%AB%E5%9C%98II_%E9%BB%83%E9%87%91%E5%9F%8E%E4%B9%8B%E8%AC%8E",
+     "https://forum.gamer.com.tw/Co.php?bsn=60402&sn=1278"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "DOS",
+   "code": "PAL",
+   "title_cht": "仙劍奇俠傳",
+   "year": 1995,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "CD/磁片等 edition 差異未盤點，確認後以新 variant key 入庫"
+   },
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "pal1.exe",
+    "revision": "retrodos-v1.59",
+    "revision_note": "v1.59 22 引擎同步"
+   },
+   "identity": {
+    "detect_file": "PAL.EXE",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "前端 MZ 簽章檢查（detect 檔）；SHA256/size 尚未記錄"
+   },
+   "launch": {
+    "program": "PAL.EXE",
+    "chain": [
+     "PAL.EXE"
+    ],
+    "working_dir": "GAME\\PAL\\",
+    "disc": {
+     "requirement": "unknown",
+     "note": "ISO/CUE 需求未盤點；unknown 不得當作不需要（F2 檢查依據待補）"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "native",
+    "mouse_note": "原版 INT 33h，F2 強化停用（v1.59）",
+    "gamepad": {
+     "source": "unknown",
+     "note": "F1 通用宣稱逐款查手冊+掃描，但逐款來源未稽核入庫，不得假裝已查證"
+    },
+    "cheat": {
+     "status": "declared_unverified",
+     "keys": [
+      "CAPS LOCK/RT",
+      "F12/LT"
+     ],
+     "note": "F1 通用宣稱 RT/CAPS 無敵、LT/F12 資源；逐款位址未稽核"
+    },
+    "bezel": "pilot",
+    "quicksave": "declared_unverified",
+    "midi": {
+     "paths": [
+      "gm",
+      "fm_opl"
+     ],
+     "status": "confirmed_real_machine",
+     "note": "原版 MIDI.MKF+MPU401.DRV，SC-8850 實機確認（2026-12-13）；對話/選項等待 MIDI lag 未解，不得宣稱解決"
+    }
+   },
+   "validation": {
+    "overall": "playable_confirmed_by_user",
+    "boot": "verified",
+    "title": "verified",
+    "gameplay": "verified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": 600,
+    "real_machine": "verified",
+    "notes": [
+     "MIDI 實機確認；對話 MIDI lag 未解",
+     "邊條試點（v1.56）",
+     "golden sweep 600 幀（v1.54，21 款）",
+     "latency 未量測",
+     "長線破關/存讀檔全流程未驗證"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\PAL\\",
+    "settings_namespace": "PAL",
+    "cover_path_pattern": "Info\\PAL.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 21,
+    "include": true
+   },
+   "info": {
+    "title_en": "Chinese Paladin: Sword and Fairy",
+    "title_original": null,
+    "genre_cht": "角色扮演",
+    "developer": "大宇資訊狂徒創作群",
+    "publisher": "大宇資訊",
+    "players": null,
+    "desc_cht": "漁村少年李逍遙捲入苗族內鬥與仙凡糾葛的仙俠角色扮演，是大宇雙劍之一。",
+    "note": "1995-07-07",
+    "sources": [
+     "https://zh.wikipedia.org/zh-tw/%E4%BB%99%E5%8A%8D%E5%A5%87%E4%BF%A0%E5%82%B3%E7%B3%BB%E5%88%97",
+     "https://home.gamer.com.tw/artwork.php?sn=5682918"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "DOS",
+   "code": "MAGIC",
+   "title_cht": "魔法世紀",
+   "year": 1993,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "CD/磁片等 edition 差異未盤點，確認後以新 variant key 入庫"
+   },
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "magic1.exe",
+    "revision": "retrodos-v1.59",
+    "revision_note": "v1.59 22 引擎同步"
+   },
+   "identity": {
+    "detect_file": "MAG1.EXE",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "前端 MZ 簽章檢查（detect 檔）；SHA256/size 尚未記錄"
+   },
+   "launch": {
+    "program": "MAG1.EXE",
+    "chain": [
+     "MAG1.EXE"
+    ],
+    "working_dir": "GAME\\MAGIC\\",
+    "disc": {
+     "requirement": "unknown",
+     "note": "ISO/CUE 需求未盤點；unknown 不得當作不需要（F2 檢查依據待補）"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "native",
+    "mouse_note": "原版 INT 33h，F2 強化停用（v1.59）",
+    "gamepad": {
+     "source": "unknown",
+     "note": "F1 通用宣稱逐款查手冊+掃描，但逐款來源未稽核入庫，不得假裝已查證"
+    },
+    "cheat": {
+     "status": "declared_unverified",
+     "keys": [
+      "CAPS LOCK/RT",
+      "F12/LT"
+     ],
+     "note": "F1 通用宣稱 RT/CAPS 無敵、LT/F12 資源；逐款位址未稽核"
+    },
+    "bezel": "not_synced",
+    "quicksave": "declared_unverified",
+    "midi": {
+     "paths": [
+      "unknown"
+     ],
+     "status": "unknown",
+     "note": "逐款音樂路徑未入庫盤點；F2 音樂來源為通用列"
+    }
+   },
+   "validation": {
+    "overall": "playable_headless",
+    "boot": "verified",
+    "title": "verified",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": 600,
+    "real_machine": "unverified",
+    "notes": [
+     "golden sweep 600 幀（v1.54，21 款）",
+     "latency 未量測",
+     "長線破關/存讀檔全流程未驗證"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\MAGIC\\",
+    "settings_namespace": "MAGIC",
+    "cover_path_pattern": "Info\\MAGIC.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 22,
+    "include": true
+   },
+   "info": {
+    "title_en": null,
+    "title_original": null,
+    "genre_cht": "回合戰略戰棋",
+    "developer": "大宇資訊",
+    "publisher": "大宇資訊",
+    "players": null,
+    "desc_cht": "奇幻風格戰棋，以立體地形作戰與角色轉職為賣點，劇情著墨較輕、重在戰役變化。",
+    "note": "官方英文名查不到；1993年12月",
+    "sources": [
+     "https://forum.gamer.com.tw/G2.php?bsn=60402&sn=450",
+     "https://cdosgame.simagame.me/years/1993/"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "DOS",
+   "code": "MAGIC2",
+   "title_cht": "魔法世紀2",
+   "year": 1994,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "CD/磁片等 edition 差異未盤點，確認後以新 variant key 入庫"
+   },
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "magic2.exe",
+    "revision": "retrodos-v1.59",
+    "revision_note": "v1.59 22 引擎同步"
+   },
+   "identity": {
+    "detect_file": "MG2.EXE",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "前端 MZ 簽章檢查（detect 檔）；SHA256/size 尚未記錄"
+   },
+   "launch": {
+    "program": "MG2.EXE",
+    "chain": [
+     "MG2.EXE"
+    ],
+    "working_dir": "GAME\\MAGIC2\\",
+    "disc": {
+     "requirement": "unknown",
+     "note": "ISO/CUE 需求未盤點；unknown 不得當作不需要（F2 檢查依據待補）"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "native",
+    "mouse_note": "原版 INT 33h，F2 強化停用（v1.59）",
+    "gamepad": {
+     "source": "unknown",
+     "note": "F1 通用宣稱逐款查手冊+掃描，但逐款來源未稽核入庫，不得假裝已查證"
+    },
+    "cheat": {
+     "status": "declared_unverified",
+     "keys": [
+      "CAPS LOCK/RT",
+      "F12/LT"
+     ],
+     "note": "F1 通用宣稱 RT/CAPS 無敵、LT/F12 資源；逐款位址未稽核"
+    },
+    "bezel": "not_synced",
+    "quicksave": "declared_unverified",
+    "midi": {
+     "paths": [
+      "unknown"
+     ],
+     "status": "unknown",
+     "note": "逐款音樂路徑未入庫盤點；F2 音樂來源為通用列"
+    }
+   },
+   "validation": {
+    "overall": "playable_headless",
+    "boot": "verified",
+    "title": "verified",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": 600,
+    "real_machine": "unverified",
+    "notes": [
+     "golden sweep 600 幀（v1.54，21 款）",
+     "latency 未量測",
+     "長線破關/存讀檔全流程未驗證"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\MAGIC2\\",
+    "settings_namespace": "MAGIC2",
+    "cover_path_pattern": "Info\\MAGIC2.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 23,
+    "include": true
+   },
+   "info": {
+    "title_en": null,
+    "title_original": null,
+    "genre_cht": "回合戰略戰棋",
+    "developer": "大宇資訊",
+    "publisher": "大宇資訊",
+    "players": null,
+    "desc_cht": "續作主打大量角色與魔法種類，連小兵也能在戰場上立功。",
+    "note": "年份分歧：巴哈總表作1994，維基/Bangumi作1995-01-20，暫採1994並註明",
+    "sources": [
+     "https://forum.gamer.com.tw/G2.php?bsn=60402&sn=450",
+     "https://bangumi.tv/subject/334689"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "DOS",
+   "code": "UK",
+   "title_cht": "聊齋誌異之幽谷傳奇",
+   "year": 1993,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "CD/磁片等 edition 差異未盤點，確認後以新 variant key 入庫"
+   },
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "uk.exe",
+    "revision": "retrodos-v1.59",
+    "revision_note": "v1.59 22 引擎同步"
+   },
+   "identity": {
+    "detect_file": "UK.EXE",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "前端 MZ 簽章檢查（detect 檔）；SHA256/size 尚未記錄"
+   },
+   "launch": {
+    "program": "UK.EXE",
+    "chain": [
+     "UK.EXE"
+    ],
+    "working_dir": "GAME\\UK\\",
+    "disc": {
+     "requirement": "unknown",
+     "note": "ISO/CUE 需求未盤點；unknown 不得當作不需要（F2 檢查依據待補）"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "enhance",
+    "mouse_note": "非原生，相對值強化（36px/tap、主軸優先，v1.59）",
+    "gamepad": {
+     "source": "unknown",
+     "note": "F1 通用宣稱逐款查手冊+掃描，但逐款來源未稽核入庫，不得假裝已查證"
+    },
+    "cheat": {
+     "status": "original_secret",
+     "keys": [
+      "F12/LT"
+     ],
+     "note": "F12 輸入原版密技 3951420（v1.55 scripted 驗證 typed）；效果待實機"
+    },
+    "bezel": "not_synced",
+    "quicksave": "declared_unverified",
+    "midi": {
+     "paths": [
+      "unknown"
+     ],
+     "status": "unknown",
+     "note": "逐款音樂路徑未入庫盤點；F2 音樂來源為通用列"
+    }
+   },
+   "validation": {
+    "overall": "playable_headless",
+    "boot": "verified",
+    "title": "verified",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": 600,
+    "real_machine": "unverified",
+    "notes": [
+     "v1.59 相對值強化重新啟用，待實機確認不再亂走",
+     "golden sweep 600 幀（v1.54，21 款）",
+     "latency 未量測",
+     "長線破關/存讀檔全流程未驗證"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\UK\\",
+    "settings_namespace": "UK",
+    "cover_path_pattern": "Info\\UK.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 24,
+    "include": true
+   },
+   "info": {
+    "title_en": null,
+    "title_original": null,
+    "genre_cht": "角色扮演",
+    "developer": "精訊資訊",
+    "publisher": "精訊資訊",
+    "players": "1人",
+    "desc_cht": "俠客深入被魔物籠罩的小鎮，居民入夜化為喪屍，玩家以劍氣與咒術討伐妖魔。",
+    "note": "官方英文名查不到；1993-01-20",
+    "sources": [
+     "https://forum.gamer.com.tw/Co.php?bsn=60402&sn=1278",
+     "https://chiuinan.github.io/game/game/intro/ch/c12/uk.txt"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "DOS",
+   "code": "4R3",
+   "title_cht": "四川省3 天府之國",
+   "year": 1993,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "CD/磁片等 edition 差異未盤點，確認後以新 variant key 入庫"
+   },
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "s4r3.exe",
+    "revision": "retrodos-v1.59",
+    "revision_note": "v1.59 22 引擎同步"
+   },
+   "identity": {
+    "detect_file": "4R3.SL",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "前端 MZ 簽章檢查（detect 檔）；SHA256/size 尚未記錄"
+   },
+   "launch": {
+    "program": "4R3.SL",
+    "chain": [
+     "4R3.SL"
+    ],
+    "working_dir": "GAME\\4R3\\",
+    "disc": {
+     "requirement": "unknown",
+     "note": "ISO/CUE 需求未盤點；unknown 不得當作不需要（F2 檢查依據待補）"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "native",
+    "mouse_note": "原版 INT 33h，F2 強化停用（v1.59）",
+    "gamepad": {
+     "source": "unknown",
+     "note": "F1 通用宣稱逐款查手冊+掃描，但逐款來源未稽核入庫，不得假裝已查證"
+    },
+    "cheat": {
+     "status": "declared_unverified",
+     "keys": [
+      "CAPS LOCK/RT",
+      "F12/LT"
+     ],
+     "note": "F1 通用宣稱 RT/CAPS 無敵、LT/F12 資源；逐款位址未稽核"
+    },
+    "bezel": "not_synced",
+    "quicksave": "declared_unverified",
+    "midi": {
+     "paths": [
+      "unknown"
+     ],
+     "status": "unknown",
+     "note": "逐款音樂路徑未入庫盤點；F2 音樂來源為通用列"
+    }
+   },
+   "validation": {
+    "overall": "playable_headless",
+    "boot": "verified",
+    "title": "verified",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": 600,
+    "real_machine": "unverified",
+    "notes": [
+     "golden sweep 600 幀（v1.54，21 款）",
+     "latency 未量測",
+     "長線破關/存讀檔全流程未驗證"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\4R3\\",
+    "settings_namespace": "4R3",
+    "cover_path_pattern": "Info\\4R3.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 25,
+    "include": true
+   },
+   "info": {
+    "title_en": null,
+    "title_original": null,
+    "genre_cht": "益智（配對消除）",
+    "developer": "第三波文化事業",
+    "publisher": "第三波文化事業",
+    "players": null,
+    "desc_cht": "四川省式配對消除，找出能以不超過兩次轉彎連線的相同牌面將其消除，清空盤面過關。",
+    "note": "1993",
+    "sources": [
+     "https://zh.wikipedia.org/wiki/%E5%9B%9B%E5%B7%9D%E7%9C%81_(%E9%81%8A%E6%88%B2)",
+     "https://forum.gamer.com.tw/C.php?bsn=60402&snA=102"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "DOS",
+   "code": "DKS",
+   "title_cht": "魔武王",
+   "year": 1994,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "CD/磁片等 edition 差異未盤點，確認後以新 variant key 入庫"
+   },
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "dks.exe",
+    "revision": "retrodos-v1.59",
+    "revision_note": "v1.59 22 引擎同步"
+   },
+   "identity": {
+    "detect_file": "DKS.EXE",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "前端 MZ 簽章檢查（detect 檔）；SHA256/size 尚未記錄"
+   },
+   "launch": {
+    "program": "DKS.EXE",
+    "chain": [
+     "DKS.EXE"
+    ],
+    "working_dir": "GAME\\DKS\\",
+    "disc": {
+     "requirement": "unknown",
+     "note": "ISO/CUE 需求未盤點；unknown 不得當作不需要（F2 檢查依據待補）"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "native",
+    "mouse_note": "原版 INT 33h，F2 強化停用（v1.59）",
+    "gamepad": {
+     "source": "unknown",
+     "note": "F1 通用宣稱逐款查手冊+掃描，但逐款來源未稽核入庫，不得假裝已查證"
+    },
+    "cheat": {
+     "status": "located",
+     "keys": [
+      "F12/LT"
+     ],
+     "note": "UPDATE_DKS_NPCSPEED_CHEAT 有紀錄；細節待入庫複核"
+    },
+    "bezel": "not_synced",
+    "quicksave": "declared_unverified",
+    "midi": {
+     "paths": [
+      "unknown"
+     ],
+     "status": "unknown",
+     "note": "逐款音樂路徑未入庫盤點；F2 音樂來源為通用列"
+    }
+   },
+   "validation": {
+    "overall": "playable_headless",
+    "boot": "verified",
+    "title": "verified",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": 600,
+    "real_machine": "unverified",
+    "notes": [
+     "golden sweep 600 幀（v1.54，21 款）",
+     "latency 未量測",
+     "長線破關/存讀檔全流程未驗證"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\DKS\\",
+    "settings_namespace": "DKS",
+    "cover_path_pattern": "Info\\DKS.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 26,
+    "include": true
+   },
+   "info": {
+    "title_en": null,
+    "title_original": null,
+    "genre_cht": "角色扮演",
+    "developer": "佳帝安有限公司",
+    "publisher": "佳帝安有限公司",
+    "players": null,
+    "desc_cht": "原為魔王麾下的法帝斯反抗失敗後被送回過去，帶著未來記憶改變命運。",
+    "note": "1994年9月",
+    "sources": [
+     "https://www.gdan.com.tw/game01.html",
+     "https://home.gamer.com.tw/artwork.php?sn=2714268"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "DOS",
+   "code": "RS2",
+   "title_cht": "RS-2",
+   "year": 1990,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "CD/磁片等 edition 差異未盤點，確認後以新 variant key 入庫"
+   },
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "rs2.exe",
+    "revision": "retrodos-v1.59",
+    "revision_note": "v1.59 22 引擎同步"
+   },
+   "identity": {
+    "detect_file": "S.EXE",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "前端 MZ 簽章檢查（detect 檔）；SHA256/size 尚未記錄"
+   },
+   "launch": {
+    "program": "S.EXE",
+    "chain": [
+     "S.EXE"
+    ],
+    "working_dir": "GAME\\RS2\\",
+    "disc": {
+     "requirement": "unknown",
+     "note": "ISO/CUE 需求未盤點；unknown 不得當作不需要（F2 檢查依據待補）"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "enhance",
+    "mouse_note": "非原生，相對值強化（36px/tap、主軸優先，v1.59）",
+    "gamepad": {
+     "source": "unknown",
+     "note": "F1 通用宣稱逐款查手冊+掃描，但逐款來源未稽核入庫，不得假裝已查證"
+    },
+    "cheat": {
+     "status": "declared_unverified",
+     "keys": [
+      "CAPS LOCK/RT",
+      "F12/LT"
+     ],
+     "note": "F1 通用宣稱 RT/CAPS 無敵、LT/F12 資源；逐款位址未稽核"
+    },
+    "bezel": "not_synced",
+    "quicksave": "declared_unverified",
+    "midi": {
+     "paths": [
+      "unknown"
+     ],
+     "status": "unknown",
+     "note": "逐款音樂路徑未入庫盤點；F2 音樂來源為通用列"
+    }
+   },
+   "validation": {
+    "overall": "playable_headless",
+    "boot": "verified",
+    "title": "verified",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": 600,
+    "real_machine": "unverified",
+    "notes": [
+     "v1.59 前滑鼠實際無作用（誤抄原生註解），本版改強化",
+     "golden sweep 600 幀（v1.54，21 款）",
+     "latency 未量測",
+     "長線破關/存讀檔全流程未驗證"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\RS2\\",
+    "settings_namespace": "RS2",
+    "cover_path_pattern": "Info\\RS2.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 27,
+    "include": true
+   },
+   "info": {
+    "title_en": "RS-2",
+    "title_original": null,
+    "genre_cht": "射擊（橫向捲軸）",
+    "developer": "大宇資訊",
+    "publisher": "大宇資訊",
+    "players": "1人",
+    "desc_cht": "大宇早期橫捲軸射擊，共四關並有大型關底頭目，可拾取輔助火力強化戰機。",
+    "note": "1990；人數為二手資料",
+    "sources": [
+     "https://forum.gamer.com.tw/C.php?bsn=60402&snA=102",
+     "https://forum.omega.idv.tw/viewthread.php?threadid=5137&viewm=&keywords="
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "DOS",
+   "code": "SNOW",
+   "title_cht": "魔法公主大冒險",
+   "year": 1995,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "CD/磁片等 edition 差異未盤點，確認後以新 variant key 入庫"
+   },
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "snow.exe",
+    "revision": "retrodos-v1.59",
+    "revision_note": "v1.59 22 引擎同步"
+   },
+   "identity": {
+    "detect_file": "SNOW.EXE",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "前端 MZ 簽章檢查（detect 檔）；SHA256/size 尚未記錄"
+   },
+   "launch": {
+    "program": "SNOW.EXE",
+    "chain": [
+     "SNOW.EXE"
+    ],
+    "working_dir": "GAME\\SNOW\\",
+    "disc": {
+     "requirement": "unknown",
+     "note": "ISO/CUE 需求未盤點；unknown 不得當作不需要（F2 檢查依據待補）"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "enhance",
+    "mouse_note": "非原生，相對值強化（36px/tap、主軸優先，v1.59）",
+    "gamepad": {
+     "source": "unknown",
+     "note": "F1 通用宣稱逐款查手冊+掃描，但逐款來源未稽核入庫，不得假裝已查證"
+    },
+    "cheat": {
+     "status": "declared_unverified",
+     "keys": [
+      "CAPS LOCK/RT",
+      "F12/LT"
+     ],
+     "note": "F1 通用宣稱 RT/CAPS 無敵、LT/F12 資源；逐款位址未稽核"
+    },
+    "bezel": "not_synced",
+    "quicksave": "declared_unverified",
+    "midi": {
+     "paths": [
+      "unknown"
+     ],
+     "status": "unknown",
+     "note": "逐款音樂路徑未入庫盤點；F2 音樂來源為通用列"
+    }
+   },
+   "validation": {
+    "overall": "playable_headless",
+    "boot": "verified",
+    "title": "verified",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": 600,
+    "real_machine": "unverified",
+    "notes": [
+     "golden sweep 600 幀（v1.54，21 款）",
+     "latency 未量測",
+     "長線破關/存讀檔全流程未驗證"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\SNOW\\",
+    "settings_namespace": "SNOW",
+    "cover_path_pattern": "Info\\SNOW.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 28,
+    "include": true
+   },
+   "info": {
+    "title_en": null,
+    "title_original": null,
+    "genre_cht": "角色扮演",
+    "developer": "鷹揚資訊",
+    "publisher": "鷹揚資訊",
+    "players": "1人",
+    "desc_cht": "小公主阿妮絲為參加王子妃選拔而四處冒險學習魔法，過場以舞台劇形式串連。",
+    "note": "官方英文名查不到；1995",
+    "sources": [
+     "http://acg.gamer.com.tw/search.php?encode=utf8&kw=%E9%AD%94%E6%B3%95%E5%85%AC%E4%B8%BB",
+     "https://cdosgame.simagame.me/years/1995/"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "DOS",
+   "code": "DAWNRAID",
+   "title_cht": "拂曉攻擊",
+   "year": 1990,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "CD/磁片等 edition 差異未盤點，確認後以新 variant key 入庫"
+   },
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "dawn.exe",
+    "revision": "retrodos-v1.59",
+    "revision_note": "v1.59 22 引擎同步"
+   },
+   "identity": {
+    "detect_file": "DR.EXE",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "前端 MZ 簽章檢查（detect 檔）；SHA256/size 尚未記錄"
+   },
+   "launch": {
+    "program": "DR.EXE",
+    "chain": [
+     "DR.EXE"
+    ],
+    "working_dir": "GAME\\DAWNRAID\\",
+    "disc": {
+     "requirement": "unknown",
+     "note": "ISO/CUE 需求未盤點；unknown 不得當作不需要（F2 檢查依據待補）"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "enhance",
+    "mouse_note": "非原生，相對值強化（36px/tap、主軸優先，v1.59）",
+    "gamepad": {
+     "source": "unknown",
+     "note": "F1 通用宣稱逐款查手冊+掃描，但逐款來源未稽核入庫，不得假裝已查證"
+    },
+    "cheat": {
+     "status": "declared_unverified",
+     "keys": [
+      "CAPS LOCK/RT",
+      "F12/LT"
+     ],
+     "note": "F1 通用宣稱 RT/CAPS 無敵、LT/F12 資源；逐款位址未稽核"
+    },
+    "bezel": "not_synced",
+    "quicksave": "declared_unverified",
+    "midi": {
+     "paths": [
+      "unknown"
+     ],
+     "status": "unknown",
+     "note": "逐款音樂路徑未入庫盤點；F2 音樂來源為通用列"
+    }
+   },
+   "validation": {
+    "overall": "playable_headless",
+    "boot": "verified",
+    "title": "verified",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": 600,
+    "real_machine": "unverified",
+    "notes": [
+     "v1.59 前滑鼠實際無作用（誤抄原生註解），本版改強化",
+     "golden sweep 600 幀（v1.54，21 款）",
+     "latency 未量測",
+     "長線破關/存讀檔全流程未驗證"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\DAWNRAID\\",
+    "settings_namespace": "DAWNRAID",
+    "cover_path_pattern": "Info\\DAWNRAID.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 29,
+    "include": true
+   },
+   "info": {
+    "title_en": "Dawn Raider",
+    "title_original": "拂曉攻擊：決戰中國海之役",
+    "genre_cht": "射擊（縱向捲軸）",
+    "developer": "大宇資訊",
+    "publisher": "大宇資訊",
+    "players": null,
+    "desc_cht": "以二戰中國戰區反攻為背景的縱向射擊，玩家駕機在中國上空迎擊敵機，共十二關。",
+    "note": "1990年7月",
+    "sources": [
+     "https://forum.gamer.com.tw/C.php?bsn=60402&snA=102",
+     "https://forum.omega.idv.tw/viewthread.php?threadid=5136&page=1"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "PC98",
+   "code": "TMIX",
+   "title_cht": "突擊美少女",
+   "year": 1994,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "edition 差異未盤點"
+   },
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "tmix.exe",
+    "revision": "retroclab98-fix8+",
+    "revision_note": "C-Lab menu/Alt+Enter fix8 後另有選單更新，精確 revision 未記錄"
+   },
+   "identity": {
+    "detect_file": "TM.EXE",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "SHA256/size 尚未記錄"
+   },
+   "launch": {
+    "program": "TM.EXE",
+    "chain": [
+     "TM.EXE"
+    ],
+    "working_dir": null,
+    "disc": {
+     "requirement": "unknown",
+     "note": "光碟/磁片需求未盤點"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "unknown",
+    "mouse_note": "PC98 滑鼠模型未盤點，不得套 DOS INT33 分類",
+    "gamepad": {
+     "source": "scan_verified",
+     "note": "鍵盤/手把映射已實作（CAPS LOCK 等），手冊來源逐款未稽核"
+    },
+    "cheat": {
+     "status": "located",
+     "keys": [
+      "CAPS LOCK",
+      "F8",
+      "F12"
+     ],
+     "note": "CAPS LOCK 無敵+MP 全滿（單一 toggle）、F12 過關；esvc 0x15=武器等級已解"
+    },
+    "bezel": "not_synced",
+    "quicksave": "supported",
+    "midi": {
+     "paths": [
+      "pc98_fm_ym2608"
+     ],
+     "status": "implemented_unverified",
+     "note": "YM2608/FM 路徑；外接 MIDI 未確認"
+    }
+   },
+   "validation": {
+    "overall": "playable_confirmed_by_user",
+    "boot": "verified",
+    "title": "verified",
+    "gameplay": "verified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": 30000,
+    "real_machine": "verified",
+    "notes": [
+     "30000 幀 regression PASS",
+     "Chang 確認很好",
+     "latency 未量測"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\TMIX\\（PC98 側實際路徑待確認）",
+    "settings_namespace": "TMIX",
+    "cover_path_pattern": "Info\\TMIX.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 101,
+    "include": true
+   },
+   "info": {
+    "title_en": "Totsugeki! Mix",
+    "title_original": "突撃！みっくす",
+    "genre_cht": "動作平台",
+    "developer": "C-Lab",
+    "publisher": "C-Lab",
+    "players": null,
+    "desc_cht": "從三名各持不同武器的少女中選一人，闖過十個關卡對抗魔王軍團。",
+    "note": "PC-98版1994-06-17；人數無專門來源不填",
+    "sources": [
+     "https://www.mobygames.com/game/45379/totsugeki-mix/releases/pc98/"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "PC98",
+   "code": "RUSTY",
+   "title_cht": "Rusty",
+   "year": 1993,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "edition 差異未盤點"
+   },
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "rusty.exe",
+    "revision": "retroclab98-fix8+",
+    "revision_note": "C-Lab menu/Alt+Enter fix8 後另有選單更新，精確 revision 未記錄"
+   },
+   "identity": {
+    "detect_file": "BOOT.COM",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "SHA256/size 尚未記錄"
+   },
+   "launch": {
+    "program": "BOOT.COM",
+    "chain": [
+     "BOOT.COM",
+     "CLABLOGO",
+     "OP",
+     "JO.EXE"
+    ],
+    "working_dir": null,
+    "disc": {
+     "requirement": "unknown",
+     "note": "光碟/磁片需求未盤點"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "unknown",
+    "mouse_note": "PC98 滑鼠模型未盤點，不得套 DOS INT33 分類",
+    "gamepad": {
+     "source": "scan_verified",
+     "note": "鍵盤/手把映射已實作（CAPS LOCK 等），手冊來源逐款未稽核"
+    },
+    "cheat": {
+     "status": "located",
+     "keys": [
+      "CAPS LOCK",
+      "F8",
+      "F12"
+     ],
+     "note": "CAPS LOCK 無敵；啟動必須經 BOOT.COM 才有音效/開場，直接 JO.EXE 無聲"
+    },
+    "bezel": "not_synced",
+    "quicksave": "supported",
+    "midi": {
+     "paths": [
+      "pc98_fm_ym2608"
+     ],
+     "status": "implemented_unverified",
+     "note": "YM2608/FM 路徑；外接 MIDI 未確認"
+    }
+   },
+   "validation": {
+    "overall": "playable_confirmed_by_user",
+    "boot": "verified",
+    "title": "verified",
+    "gameplay": "verified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": null,
+    "real_machine": "verified",
+    "notes": [
+     "BOOT.COM 啟動鏈實機確認有聲",
+     "latency 未量測"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\RUSTY\\（PC98 側實際路徑待確認）",
+    "settings_namespace": "RUSTY",
+    "cover_path_pattern": "Info\\RUSTY.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 102,
+    "include": true
+   },
+   "info": {
+    "title_en": "Rusty",
+    "title_original": "Rusty（ラスティ）",
+    "genre_cht": "動作平台",
+    "developer": "C-Lab",
+    "publisher": "C-Lab",
+    "players": null,
+    "desc_cht": "女吸血鬼獵人揮舞長鞭深入歐洲鄉間，追查少女失蹤事件並解放被惡魔附身的受害者。",
+    "note": "PC-98版1993年7月；人數無專門來源不填",
+    "sources": [
+     "https://en.wikipedia.org/wiki/Rusty_(video_game)"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "PC98",
+   "code": "KOUKAI2",
+   "title_cht": "大航海時代2",
+   "year": 1993,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "edition 差異未盤點"
+   },
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "koukai2.exe",
+    "revision": "retropc98-20261215",
+    "revision_note": "引擎已可啟動（合併包/MIDI/4:3 累積更新）；存檔/FM 實機待驗"
+   },
+   "identity": {
+    "detect_file": "KOUKAI2.COM",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "SHA256/size 尚未記錄"
+   },
+   "launch": {
+    "program": "KOUKAI2.COM",
+    "chain": [
+     "KOUKAI2.COM",
+     "FMDRV.COM",
+     "MOUSE.COM",
+     "OPEN.EXE",
+     "MAIN.EXE",
+     "END.EXE"
+    ],
+    "working_dir": null,
+    "disc": {
+     "requirement": "unknown",
+     "note": "光碟/磁片需求未盤點"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "unknown",
+    "mouse_note": "PC98 滑鼠模型未盤點，不得套 DOS INT33 分類",
+    "gamepad": {
+     "source": "unknown",
+     "note": "未盤點"
+    },
+    "cheat": {
+     "status": "unknown",
+     "keys": [],
+     "note": "intake 中，未盤點"
+    },
+    "bezel": "not_synced",
+    "quicksave": "unknown",
+    "midi": {
+     "paths": [
+      "unknown"
+     ],
+     "status": "unknown",
+     "note": "未盤點"
+    }
+   },
+   "validation": {
+    "overall": "headless_boot",
+    "boot": "headless_verified",
+    "title": "unknown",
+    "gameplay": "unknown",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": null,
+    "real_machine": "unverified",
+    "notes": [
+     "2026-12-15 引擎交付，headless 驗證到主選單/遊戲內",
+     "存檔與 FM 出聲實機待驗",
+     "latency 未量測"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\KOUKAI2\\（PC98 側實際路徑待確認）",
+    "settings_namespace": "KOUKAI2",
+    "cover_path_pattern": "Info\\KOUKAI2.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 103,
+    "include": true
+   },
+   "info": {
+    "title_en": "Uncharted Waters: New Horizons",
+    "title_original": "大航海時代II",
+    "genre_cht": "歷史模擬角色扮演",
+    "developer": "光榮（KOEI）",
+    "publisher": "光榮（KOEI）",
+    "players": "1人",
+    "desc_cht": "從六名身分各異的主角中選一人，在十六世紀的世界海洋上靠交易、探險或海戰累積名聲。",
+    "note": "PC-9801版1993-02-10首發",
+    "sources": [
+     "http://ja.wikipedia.org/wiki/大航海時代II",
+     "https://en.wikipedia.org/wiki/Uncharted_Waters"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "X68K",
+   "code": "DRACULA_X68K",
+   "title_cht": "惡魔城",
+   "year": 1993,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "使用者自備磁碟映像；edition 差異未盤點，私人研究不散布資產"
+   },
+   "status": "external",
+   "engine": {
+    "kind": "external",
+    "name": "neetan.exe",
+    "revision": null,
+    "revision_note": "neetandev/neetan fork（BSD-3，關 mt32/sc55）+ external MIDI WinMM，主線建置中；外部引擎模擬，非原生 recomp"
+   },
+   "identity": {
+    "detect_file": null,
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "磁碟映像由使用者自備；hash 未記錄於 GameDB（私人盤點不入庫）"
+   },
+   "launch": {
+    "program": "engines\\neetan.exe",
+    "chain": [],
+    "working_dir": "GAME\\DRACULA_X68K\\",
+    "disc": {
+     "requirement": "floppy_image_required",
+     "note": "Disk 1 + Disk 2 磁碟映像（.dim 等）使用者自備，依檔名排序或 Info ini Disks= 指定"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法磁碟映像（Disk 1/Disk 2）",
+     "使用者自備 X68000 ROM（引擎需要時，依 neetan 文件）",
+     "SC-8850 或其他 WinMM MIDI 裝置（external MIDI 時）"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "unknown",
+    "mouse_note": "X68K 滑鼠模型未盤點，不得套 DOS INT33 分類",
+    "gamepad": {
+     "source": "unknown",
+     "note": "未盤點；依引擎 GUI/映射，逐款未查手冊"
+    },
+    "cheat": {
+     "status": "unknown",
+     "keys": [],
+     "note": "無 RetroDOS 式 F12 金手指；未定位"
+    },
+    "bezel": "not_synced",
+    "quicksave": "unknown",
+    "midi": {
+     "paths": [
+      "x68k_midi_ym3802",
+      "x68k_fm_ym2151"
+     ],
+     "status": "unknown",
+     "note": "規劃路徑 YM3802 -> WinMM -> SC-8850（--midi external --midi-device SC-8850）；引擎端實作與實機驗證待主線，未確認前不宣稱可用"
+    }
+   },
+   "validation": {
+    "overall": "intake",
+    "boot": "unknown",
+    "title": "unknown",
+    "gameplay": "unknown",
+    "battle": "unknown",
+    "save_load": "unknown",
+    "ending": "unknown",
+    "headless_frames": null,
+    "real_machine": "unverified",
+    "notes": [
+     "外部引擎整合中（intake 階段驗證狀態）；啟動器掃描/指令組裝已自測，引擎啟動與 MIDI 待主線實機確認",
+     "latency 未量測"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\DRACULA_X68K\\（預留，引擎實際路徑待定案）",
+    "settings_namespace": "DRACULA_X68K",
+    "cover_path_pattern": "Info\\DRACULA_X68K.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 201,
+    "include": true
+   },
+   "info": {
+    "title_en": null,
+    "title_original": "悪魔城ドラキュラ",
+    "genre_cht": "橫向捲軸動作",
+    "developer": "Konami",
+    "publisher": "Konami",
+    "players": "1人",
+    "desc_cht": "西蒙貝爾蒙特持鞭闖入惡魔城八大區塊擊敗德古拉的X68000專屬重製之作。",
+    "note": "X68000版1993-07-23（非1988街機/FC年）；無正式英文名",
+    "sources": [
+     "https://ja.wikipedia.org/wiki/%E6%82%AA%E9%AD%94%E5%9F%8E%E3%83%89%E3%83%A9%E3%82%AD%E3%83%A5%E3%83%A9_(X68000%E7%89%88)"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "X68K",
+   "code": "ABURNER2_X68K",
+   "title_cht": "After Burner II",
+   "year": 1989,
+   "variant": {
+    "key": "sasi_hdf",
+    "label": "SASI HDF 硬碟安裝版",
+    "note": "使用者自備 SASI .hdf 複本；私人研究不散布資產，原始映像不入庫"
+   },
+   "status": "external",
+   "engine": {
+    "kind": "external",
+    "name": "neetan.exe",
+    "revision": null,
+    "revision_note": "neetandev/neetan fork（BSD-3，關 mt32/sc55）+ external MIDI WinMM，主線建置中；外部引擎模擬，非原生 recomp"
+   },
+   "identity": {
+    "detect_file": null,
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "HDF 由使用者自備；hash 未記錄於 GameDB（私人盤點報告另存，不入庫）"
+   },
+   "launch": {
+    "program": "engines\\neetan.exe",
+    "chain": [],
+    "working_dir": "GAME\\ABURNER2_X68K\\",
+    "disc": {
+     "requirement": "unknown",
+     "note": "純 HDD 開機：Disks=none + Hdd=After_Burner_2.hdf（SASI 10,441,728 bytes，256-byte sector，Machine=x68000）；不需要軟碟/CD，disc enum 無 hdf 選項故標 unknown 並在此註明"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法 SASI HDF 複本 After_Burner_2.hdf（10,441,728 bytes；先備份，write-through）",
+     "使用者自備原版 X68000 ROM 組（cgrom.dat 768KiB + IPL even/odd 各 64KiB；launcher 缺檔會明示不啟動）"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "unknown",
+    "mouse_note": "滑鼠類比移動為主要操作（loader 載入 mouse.x）；Info MouseCapture=on + 啟動器內建預設，引擎 --mouse-capture on 啟動自動捕捉，右Ctrl+M 釋放，點畫面再捕捉。X68K 滑鼠模型不套 DOS INT33 分類，故 unknown。數位搖桿/鍵盤不支援移動",
+    "gamepad": {
+     "source": "scan_verified",
+     "note": "數位搖桿不對應（公開資料+映像字串）；鍵盤只負責油門/暫停，確切鍵位待實測。Cyber Stick 類比協定未驗"
+    },
+    "cheat": {
+     "status": "unknown",
+     "keys": [],
+     "note": "無 RetroDOS 式 F12 金手指；未定位"
+    },
+    "bezel": "not_synced",
+    "quicksave": "unknown",
+    "midi": {
+     "paths": [
+      "x68k_fm_ym2151"
+     ],
+     "status": "not_supported",
+     "note": "原版 FM（YM2151）+ ADPCM，無 MIDI；Info MidiMode=off，SC-8850 不出聲屬正常。業餘 MIDI patch 不在此映像"
+    }
+   },
+   "validation": {
+    "overall": "intake",
+    "boot": "unknown",
+    "title": "unknown",
+    "gameplay": "unknown",
+    "battle": "unknown",
+    "save_load": "unknown",
+    "ending": "unknown",
+    "headless_frames": null,
+    "real_machine": "unverified",
+    "notes": [
+     "INTAKE 靜態盤點完成（~/workspace/x68k-afterburner/INTAKE.md）：可開機 Human68k SASI HDF，autoexec 自動進遊戲；未開機驗證",
+     "latency 未量測",
+     "2026-12-15 Chang 實機進遊戲但無按鍵可控制（滑鼠未捕捉）；已修啟動自動捕捉，待實機重驗移動/左鍵射擊"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\ABURNER2_X68K\\（預留；遊戲寫回 HDF 本身）",
+    "settings_namespace": "ABURNER2_X68K",
+    "cover_path_pattern": "Info\\ABURNER2_X68K.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 202,
+    "include": true
+   },
+   "info": {
+    "title_en": "After Burner",
+    "title_original": "アフターバーナー",
+    "genre_cht": "3D飛行射擊",
+    "developer": "Sega（原作）／マイコンソフト（X68K移植）",
+    "publisher": "電波新聞社",
+    "players": "1人",
+    "desc_cht": "駕駛F-14戰機在高速捲動的天空中以機砲與飛彈迎擊敵機群。",
+    "note": "X68000版1989-04-26，標題無II但內容為街機II",
+    "sources": [
+     "http://ja.wikipedia.org/wiki/アフターバーナー_(ゲーム)",
+     "https://en.wikipedia.org/wiki/After_Burner"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "X68K",
+   "code": "BUBBLE_BOBBLE_X68K",
+   "title_cht": "泡泡龍 Bubble Bobble",
+   "year": 1990,
+   "variant": {
+    "key": "sasi_hdf",
+    "label": "SASI HDF 硬碟安裝版",
+    "note": "使用者自備 SASI .hdf 複本；私人研究不散布資產，原始映像不入庫"
+   },
+   "status": "external",
+   "engine": {
+    "kind": "external",
+    "name": "neetan.exe",
+    "revision": null,
+    "revision_note": "neetandev/neetan fork（BSD-3，關 mt32/sc55）+ external MIDI WinMM，主線建置中；外部引擎模擬，非原生 recomp"
+   },
+   "identity": {
+    "detect_file": null,
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "HDF 由使用者自備；hash 未記錄於 GameDB（私人盤點報告另存，不入庫）"
+   },
+   "launch": {
+    "program": "engines\\neetan.exe",
+    "chain": [],
+    "working_dir": "GAME\\BUBBLE_BOBBLE_X68K\\",
+    "disc": {
+     "requirement": "unknown",
+     "note": "純 HDD 開機：Disks=none + Hdd=Bubble_Bobble.HDF（SASI 10,441,728 bytes，256-byte sector，Machine=x68000）；不需要軟碟/CD，disc enum 無 hdf 選項故標 unknown 並在此註明"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法 SASI HDF 複本 Bubble_Bobble.HDF（10,441,728 bytes；先備份，write-through）",
+     "使用者自備原版 X68000 ROM 組（cgrom.dat 768KiB + IPL even/odd 各 64KiB；launcher 缺檔會明示不啟動）"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "none",
+    "mouse_note": "不需要滑鼠（主程式與驅動無滑鼠跡象）",
+    "gamepad": {
+     "source": "scan_verified",
+     "note": "雙人同時遊玩，主程式讀 PPI port A（1P）與 port B（2P）；第二支手把已接 port B（引擎實作，待實機驗）。隱藏模式需 OPT.1，Info 已開 VirtualKeyboard"
+    },
+    "cheat": {
+     "status": "unknown",
+     "keys": [],
+     "note": "無 RetroDOS 式 F12 金手指；未定位"
+    },
+    "bezel": "not_synced",
+    "quicksave": "unknown",
+    "midi": {
+     "paths": [
+      "x68k_fm_ym2151"
+     ],
+     "status": "not_supported",
+     "note": "原版 FM（YM2151）+ ADPCM（GMD-68K），無 MIDI；Info MidiMode=off，SC-8850 不出聲屬正常"
+    }
+   },
+   "validation": {
+    "overall": "intake",
+    "boot": "unknown",
+    "title": "unknown",
+    "gameplay": "unknown",
+    "battle": "unknown",
+    "save_load": "unknown",
+    "ending": "unknown",
+    "headless_frames": null,
+    "real_machine": "unverified",
+    "notes": [
+     "INTAKE 靜態盤點完成（~/workspace/x68k-bubblebobble/INTAKE.md）：可開機 Human68k SASI HDF，AUTOEXEC 自動進遊戲；config.sys 引用的 USKCG.SYS 缺檔，開機異常時第一嫌疑；未開機驗證",
+     "latency 未量測",
+     "BIOS 未齊（僅 cgrom + SUPER iplrom，三機型都開不了），未實際開機驗證"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\BUBBLE_BOBBLE_X68K\\（預留；遊戲寫回 HDF 本身）",
+    "settings_namespace": "BUBBLE_BOBBLE_X68K",
+    "cover_path_pattern": "Info\\BUBBLE_BOBBLE_X68K.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 203,
+    "include": true
+   },
+   "info": {
+    "title_en": "Bubble Bobble",
+    "title_original": "バブルボブル",
+    "genre_cht": "平台動作",
+    "developer": "Taito（原作）／マイコンソフト（X68K移植）",
+    "publisher": "電波新聞社",
+    "players": "1-2人",
+    "desc_cht": "兩隻泡泡龍吐泡困住敵人再踩破，在百層固定畫面關卡中一路向下救援。",
+    "note": "X68000版1990-03-09",
+    "sources": [
+     "http://ja.wikipedia.org/wiki/バブルボブル",
+     "https://en.wikipedia.org/wiki/Bubble_Bobble_(video_game)"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "X68K",
+   "code": "GAROU_SP_X68K",
+   "title_cht": "餓狼傳說 Special",
+   "year": 1994,
+   "variant": {
+    "key": "sasi_hdf",
+    "label": "SASI HDF 硬碟安裝版",
+    "note": "使用者自備 SASI .hdf 複本；私人研究不散布資產，原始映像不入庫"
+   },
+   "status": "external",
+   "engine": {
+    "kind": "external",
+    "name": "neetan.exe",
+    "revision": null,
+    "revision_note": "neetandev/neetan fork（BSD-3，關 mt32/sc55）+ external MIDI WinMM，主線建置中；外部引擎模擬，非原生 recomp"
+   },
+   "identity": {
+    "detect_file": null,
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "HDF 由使用者自備；hash 未記錄於 GameDB（私人盤點報告另存，不入庫）"
+   },
+   "launch": {
+    "program": "engines\\neetan.exe",
+    "chain": [],
+    "working_dir": "GAME\\GAROU_SP_X68K\\",
+    "disc": {
+     "requirement": "unknown",
+     "note": "純 HDD 開機：Disks=none + Hdd=Garou_Densetsu_Special_2_efgc.hdf（SASI 20,748,288 bytes，256-byte sector，Machine=x68000）；不需要軟碟/CD，disc enum 無 hdf 選項故標 unknown 並在此註明"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法 SASI HDF 複本 Garou_Densetsu_Special_2_efgc.hdf（20,748,288 bytes；先備份，write-through）",
+     "使用者自備原版 X68000 ROM 組（cgrom.dat 768KiB + IPL even/odd 各 64KiB；launcher 缺檔會明示不啟動）",
+     "SC-8850 或其他 WinMM MIDI 裝置（external MIDI，遊戲內選 SC-55）"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "none",
+    "mouse_note": "遊戲本體不需要滑鼠（僅安裝器使用）",
+    "gamepad": {
+     "source": "scan_verified",
+     "note": "4 鍵格鬥，支援 MD 6 鍵手把（要轉接器）；Info Joypad=md6 已實作 PPI 分頁協定，雙人第二支手把走 port B，待實機驗。2 鍵長短按強弱 fallback 待實機驗，鍵盤對應未查到手冊定義不假設"
+    },
+    "cheat": {
+     "status": "unknown",
+     "keys": [],
+     "note": "無 RetroDOS 式 F12 金手指；未定位"
+    },
+    "bezel": "not_synced",
+    "quicksave": "unknown",
+    "midi": {
+     "paths": [
+      "x68k_midi_ym3802",
+      "x68k_fm_ym2151"
+     ],
+     "status": "implemented_unverified",
+     "note": "MT-32/SC-55 雙支援，SC-8850 選遊戲內 SC-55（GS）；Info MidiMode=external + MidiDevice=SC-8850。FM/ADPCM 語音並存。實機未驗（BIOS 未齊）"
+    }
+   },
+   "validation": {
+    "overall": "intake",
+    "boot": "unknown",
+    "title": "unknown",
+    "gameplay": "unknown",
+    "battle": "unknown",
+    "save_load": "unknown",
+    "ending": "unknown",
+    "headless_frames": null,
+    "real_machine": "unverified",
+    "notes": [
+     "INTAKE 靜態盤點完成（~/workspace/x68k-garou/INTAKE.md）：20MB SASI 可開機 HDF，autoexec 自動進 gsp，ZMUSIC MIDI 已啟用；未開機驗證",
+     "latency 未量測",
+     "BIOS 未齊（僅 cgrom + SUPER iplrom，三機型都開不了），未實際開機驗證"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\GAROU_SP_X68K\\（預留；遊戲寫回 HDF 本身）",
+    "settings_namespace": "GAROU_SP_X68K",
+    "cover_path_pattern": "Info\\GAROU_SP_X68K.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 204,
+    "include": true
+   },
+   "info": {
+    "title_en": "Fatal Fury Special",
+    "title_original": "餓狼伝説SPECIAL",
+    "genre_cht": "對戰格鬥",
+    "developer": "SNK（原作）／魔法株式會社（X68K版）",
+    "publisher": "魔法株式會社",
+    "players": "1-2人",
+    "desc_cht": "以餓狼傳說2為基礎擴充陣容與平衡的決定版，保留前後雙線移動的對戰系統。",
+    "note": "X68000版1994-07-28",
+    "sources": [
+     "https://ja.wikipedia.org/wiki/%E9%A4%93%E7%8B%BC%E4%BC%9D%E8%AA%AC",
+     "http://gyusyabu.ddo.jp/MP3/1994/GSP1.html"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "X68K",
+   "code": "SF2CE_X68K",
+   "title_cht": "快打旋風II' Champion Edition",
+   "year": 1993,
+   "variant": {
+    "key": "sasi_hdf",
+    "label": "SASI HDF 硬碟安裝版",
+    "note": "使用者自備 SASI .hdf 複本；私人研究不散布資產，原始映像不入庫"
+   },
+   "status": "external",
+   "engine": {
+    "kind": "external",
+    "name": "neetan.exe",
+    "revision": null,
+    "revision_note": "neetandev/neetan fork（BSD-3，關 mt32/sc55）+ external MIDI WinMM，主線建置中；外部引擎模擬，非原生 recomp"
+   },
+   "identity": {
+    "detect_file": null,
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "HDF 由使用者自備；hash 未記錄於 GameDB（私人盤點報告另存，不入庫）"
+   },
+   "launch": {
+    "program": "engines\\neetan.exe",
+    "chain": [],
+    "working_dir": "GAME\\SF2CE_X68K\\",
+    "disc": {
+     "requirement": "unknown",
+     "note": "純 HDD 開機：Disks=none + Hdd=STREET_FIGHTER_2_CHAMPION_EDITION.HDF（SASI 10,441,728 bytes，256-byte sector，Machine=x68000）；不需要軟碟/CD，disc enum 無 hdf 選項故標 unknown 並在此註明"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法 SASI HDF 複本 STREET_FIGHTER_2_CHAMPION_EDITION.HDF（10,441,728 bytes；先備份，write-through）",
+     "使用者自備原版 X68000 ROM 組（cgrom.dat 768KiB + IPL even/odd 各 64KiB；launcher 缺檔會明示不啟動）",
+     "SC-8850 或其他 WinMM MIDI 裝置（external MIDI，GM Level 1，遊戲內選 MIDI）"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "none",
+    "mouse_note": "遊戲本體不需要滑鼠",
+    "gamepad": {
+     "source": "scan_verified",
+     "note": "6 鍵格鬥；原版附 CPS 轉接器（官方協定未實作），另非公式支援チェルノブ轉接器 MD 6 鍵，Info Joypad=md6 已實作 PPI 分頁協定，雙人第二支手把走 port B，待實機驗。弱中強拳腳落點待實機 CONFIG 確認，不先猜"
+    },
+    "cheat": {
+     "status": "unknown",
+     "keys": [],
+     "note": "無 RetroDOS 式 F12 金手指；未定位"
+    },
+    "bezel": "not_synced",
+    "quicksave": "unknown",
+    "midi": {
+     "paths": [
+      "x68k_midi_ym3802",
+      "x68k_fm_ym2151"
+     ],
+     "status": "implemented_unverified",
+     "note": "GM Level 1（映像內 GM.BLK + M3/SEQSTD 標準 MIDI sequencer；FM 版 FM.BLK 並存），SC-8850 以 GS/GM 出聲；Info MidiMode=external + MidiDevice=SC-8850。實機未驗（BIOS 未齊）"
+    }
+   },
+   "validation": {
+    "overall": "intake",
+    "boot": "unknown",
+    "title": "unknown",
+    "gameplay": "unknown",
+    "battle": "unknown",
+    "save_load": "unknown",
+    "ending": "unknown",
+    "headless_frames": null,
+    "real_machine": "unverified",
+    "notes": [
+     "INTAKE 靜態盤點完成（~/workspace/x68k-sf2ce/INTAKE.md）：10MB SASI 可開機 HDF，autoexec 自動進 StreetFighter2\\!START.bat，M3 MIDI sequencer 已啟用；未開機驗證",
+     "config.sys 引用 \\SYS\\FILOP.X、USKCG.SYS、FLOAT2.X 但根目錄無 SYS 目錄，開機異常時第一嫌疑",
+     "latency 未量測",
+     "BIOS 未齊（原版 IPL even/odd 或 SUPER/XVI SCSI ROM 缺），未實際開機驗證"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\SF2CE_X68K\\（預留；遊戲寫回 HDF 本身）",
+    "settings_namespace": "SF2CE_X68K",
+    "cover_path_pattern": "Info\\SF2CE_X68K.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 205,
+    "include": true
+   },
+   "info": {
+    "title_en": "Street Fighter II: Champion Edition",
+    "title_original": "ストリートファイターII'",
+    "genre_cht": "對戰格鬥",
+    "developer": "Capcom",
+    "publisher": "Capcom",
+    "players": "1-2人",
+    "desc_cht": "四天王開放使用並可同角色對戰的二代強化版，X68000版支援六鈕搖桿。",
+    "note": "X68000版1993-11-26",
+    "sources": [
+     "https://ja.wikipedia.org/wiki/%E3%82%B9%E3%83%88%E3%83%AA%E3%83%BC%E3%83%88%E3%83%95%E3%82%A1%E3%82%A4%E3%82%BF%E3%83%BCII%27",
+     "https://en.wikipedia.org/wiki/Street_Fighter_II:_Champion_Edition"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "DOS",
+   "code": "SANGO2",
+   "title_cht": "三國志武將爭霸2",
+   "year": 1995,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "Panda 熊貓 1995；SANGO2.COM loader 存在時跑 loader，否則 SANGO2.EXE（手冊密碼）"
+   },
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "sango2.exe",
+    "revision": "v1.64",
+    "revision_note": "present 8ms coalesce、60Hz、MIDI pacing 24ms（v1.64）；DOS/V 未同步"
+   },
+   "identity": {
+    "detect_file": "SANGO2.EXE",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "前端 MZ 簽章檢查"
+   },
+   "launch": {
+    "program": "SANGO2.COM",
+    "chain": [
+     "SANGO2.COM"
+    ],
+    "working_dir": "GAME\\SANGO2\\",
+    "disc": {
+     "requirement": "unknown",
+     "note": "未盤點"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "native",
+    "mouse_note": "原版 INT 33h，F2 強化停用（v1.59）",
+    "gamepad": {
+     "source": "unknown",
+     "note": "F1 通用宣稱逐款查手冊+掃描，但逐款來源未稽核入庫，不得假裝已查證"
+    },
+    "cheat": {
+     "status": "located",
+     "keys": [
+      "F12/LT"
+     ],
+     "note": "UPDATE_DKS_NPCSPEED_CHEAT 有紀錄；細節待入庫複核"
+    },
+    "bezel": "not_synced",
+    "quicksave": "declared_unverified",
+    "midi": {
+     "paths": [
+      "unknown"
+     ],
+     "status": "unknown",
+     "note": "逐款音樂路徑未入庫盤點；F2 音樂來源為通用列"
+    }
+   },
+   "validation": {
+    "overall": "playable_headless",
+    "boot": "verified",
+    "title": "verified",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": 600,
+    "real_machine": "unverified",
+    "notes": [
+     "v1.64 速度/色塊修復待實機驗",
+     "latency 未量測"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\SANGO2\\",
+    "settings_namespace": "SANGO2",
+    "cover_path_pattern": "Info\\SANGO2.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 31,
+    "include": true
+   },
+   "info": {
+    "title_en": "Sango Fighter 2",
+    "title_original": null,
+    "genre_cht": "對戰格鬥",
+    "developer": "熊貓軟體",
+    "publisher": "熊貓軟體",
+    "players": "1-2人",
+    "desc_cht": "三國武將一對一格鬥的續作，新增張遼與孫吳武將，並加入攻城統一的征服模式。",
+    "note": "1995",
+    "sources": [
+     "https://zh.wikipedia.org/wiki/%E6%AD%A6%E5%B0%87%E7%88%AD%E9%9C%B8",
+     "https://zh.wikipedia.org/wiki/%E7%86%8A%E8%B2%93%E8%BB%9F%E9%AB%94"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "DOS",
+   "code": "KOUKAI",
+   "title_cht": "大航海時代",
+   "year": null,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "DOS中文版 intake（KOEI順序第一）；OPL FM only、自帶.16P字型"
+   },
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "koukai.exe",
+    "revision": "2026-12-15 intake",
+    "revision_note": "sango2 runtime fork（BATTLEEU 為既有 engine 同步 F11/F12/Alt+Enter）"
+   },
+   "identity": {
+    "detect_file": "ALLHAN.16P",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "SHA256/size 尚未記錄"
+   },
+   "launch": {
+    "program": "KOEI.COM",
+    "chain": [
+     "KOEI.COM",
+     "FMDRV.COM",
+     "OPEN.EXE",
+     "MAIN.EXE"
+    ],
+    "working_dir": "GAME\\KOUKAI\\",
+    "disc": {
+     "requirement": "unknown",
+     "note": "光碟/磁片需求未盤點"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "native",
+    "mouse_note": "未實測：依同系列 SAN3/SAN4PK 原生 INT33 推定，待密碼後主遊戲驗證；前端已列 native",
+    "gamepad": {
+     "source": "unknown",
+     "note": "未盤點"
+    },
+    "cheat": {
+     "status": "not_located",
+     "keys": [],
+     "note": "金錢未定位：headless 只到 MAIN 原版密碼畫面，未進主遊戲做 memory diff；F12/CAPS 誠實 no-op"
+    },
+    "bezel": "supported",
+    "quicksave": "unknown",
+    "midi": {
+     "paths": [
+      "unknown"
+     ],
+     "status": "unknown",
+     "note": "未盤點"
+    }
+   },
+   "validation": {
+    "overall": "partial",
+    "boot": "verified",
+    "title": "verified",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": 6500,
+    "real_machine": "unverified",
+    "notes": [
+     "2026-12-15 headless: KOEI.COM->FMDRV->OPEN 標題/開場對話->MAIN 原版密碼畫面（手冊密碼，未繞過）",
+     "OPL 音樂播放（keyon-edges 349）",
+     "金錢 max 未定位，勿猜位址",
+     "實機 Windows 未驗",
+     "存讀檔/戰鬥/結局未驗"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\KOUKAI\\",
+    "settings_namespace": "KOUKAI",
+    "cover_path_pattern": "Info\\KOUKAI.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 40,
+    "include": true
+   },
+   "info": {
+    "title_en": "Uncharted Waters",
+    "title_original": "大航海時代",
+    "genre_cht": "歷史模擬角色扮演",
+    "developer": "光榮（KOEI）",
+    "publisher": "第三波（台灣中文版）",
+    "players": "1人",
+    "desc_cht": "沒落葡萄牙貴族子弟出海經商探險，靠貿易與聲望一步步奪回家族爵位。",
+    "note": "DOS中文版發售年未確認（資料庫標1990疑為原作年），year留null",
+    "sources": [
+     "https://cdosgame.simagame.me/decades/1990s/",
+     "https://cdosgame.simagame.me/topics/%E7%AC%AC%E4%B8%89%E6%B3%A2%E7%B6%9C%E5%90%88%E8%BB%9F%E9%AB%94%E7%9B%AE%E9%8C%84/"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "DOS",
+   "code": "SAN3",
+   "title_cht": "三國志3",
+   "year": 1994,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "DOS中文版 intake；OPL FM only、自帶.16P字型；boot chain KOEI.COM"
+   },
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "san3.exe",
+    "revision": "2026-12-15 intake",
+    "revision_note": "sango2 runtime fork（BATTLEEU 為既有 engine 同步 F11/F12/Alt+Enter）"
+   },
+   "identity": {
+    "detect_file": "HEXIKKI.DAT",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "SHA256/size 尚未記錄"
+   },
+   "launch": {
+    "program": "KOEI.COM",
+    "chain": [
+     "KOEI.COM",
+     "FMDRV.COM",
+     "OPEN.EXE",
+     "MAIN.EXE"
+    ],
+    "working_dir": "GAME\\SAN3\\",
+    "disc": {
+     "requirement": "unknown",
+     "note": "光碟/磁片需求未盤點"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "native",
+    "mouse_note": "MAIN 實測 INT33 reset/range 0..640,40..440",
+    "gamepad": {
+     "source": "unknown",
+     "note": "未盤點"
+    },
+    "cheat": {
+     "status": "not_located",
+     "keys": [],
+     "note": "金錢/資金未定位：只到 MAIN 原版密碼畫面，未進主遊戲；F12/CAPS 誠實 no-op"
+    },
+    "bezel": "supported",
+    "quicksave": "unknown",
+    "midi": {
+     "paths": [
+      "unknown"
+     ],
+     "status": "unknown",
+     "note": "未盤點"
+    }
+   },
+   "validation": {
+    "overall": "partial",
+    "boot": "verified",
+    "title": "verified",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": 16000,
+    "real_machine": "unverified",
+    "notes": [
+     "2026-12-15 headless: OPEN 開場動畫->MAIN(LZ91 guest stub 自解)->原版密碼畫面（未繞過）",
+     "金錢 max 未定位",
+     "實機 Windows 未驗",
+     "存讀檔/戰鬥/結局未驗"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\SAN3\\",
+    "settings_namespace": "SAN3",
+    "cover_path_pattern": "Info\\SAN3.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 41,
+    "include": true
+   },
+   "info": {
+    "title_en": "Romance of the Three Kingdoms III: Dragon of Destiny",
+    "title_original": "三國志III",
+    "genre_cht": "回合制歷史策略模擬",
+    "developer": "光榮（KOEI）",
+    "publisher": "第三波（台灣中文版）",
+    "players": "1-8人",
+    "desc_cht": "以城市為統治單位經營內政與外交、調兵遣將，在六個劇本中爭奪天下統一。",
+    "note": "DOS繁體中文版1994-04-20",
+    "sources": [
+     "https://zh.wikipedia.org/wiki/%E4%B8%89%E5%9C%8B%E5%BF%97III",
+     "https://acg.gamer.com.tw/acgDetail.php?s=28752"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "DOS",
+   "code": "SAN4PK",
+   "title_cht": "三國志4威力加強版",
+   "year": null,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "DOS中文版 intake；OPL FM only；SAN4.COM/GRPDRV預設，GRP600C後評估"
+   },
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "san4pk.exe",
+    "revision": "2026-12-15 intake",
+    "revision_note": "sango2 runtime fork（BATTLEEU 為既有 engine 同步 F11/F12/Alt+Enter）"
+   },
+   "identity": {
+    "detect_file": "PKSAN4.VER",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "SHA256/size 尚未記錄"
+   },
+   "launch": {
+    "program": "SAN4.COM",
+    "chain": [
+     "SAN4.COM",
+     "FMDRV.COM",
+     "GRPDRV.EXE",
+     "OPEN.EXE",
+     "MAIN.EXE"
+    ],
+    "working_dir": "GAME\\SAN4PK\\",
+    "disc": {
+     "requirement": "unknown",
+     "note": "光碟/磁片需求未盤點"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "native",
+    "mouse_note": "MAIN 實測 INT33 reset",
+    "gamepad": {
+     "source": "unknown",
+     "note": "未盤點"
+    },
+    "cheat": {
+     "status": "not_located",
+     "keys": [],
+     "note": "金錢/資金未定位：只到 MAIN 原版密碼畫面，未進主遊戲；F12/CAPS 誠實 no-op"
+    },
+    "bezel": "supported",
+    "quicksave": "unknown",
+    "midi": {
+     "paths": [
+      "unknown"
+     ],
+     "status": "unknown",
+     "note": "未盤點"
+    }
+   },
+   "validation": {
+    "overall": "partial",
+    "boot": "verified",
+    "title": "verified",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": 12000,
+    "real_machine": "unverified",
+    "notes": [
+     "2026-12-15 headless: OPEN 開場->MAIN(333649B,5733 relocs)->原版密碼畫面（未繞過）",
+     "金錢 max 未定位",
+     "實機 Windows 未驗",
+     "存讀檔/戰鬥/結局未驗"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\SAN4PK\\",
+    "settings_namespace": "SAN4PK",
+    "cover_path_pattern": "Info\\SAN4PK.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 42,
+    "include": true
+   },
+   "info": {
+    "title_en": "Romance of the Three Kingdoms IV: Wall of Fire with Power Up Kit",
+    "title_original": "三國志IV パワーアップキット",
+    "genre_cht": "歷史策略模擬",
+    "developer": "光榮（KOEI）",
+    "publisher": "第三波（台灣中文版）",
+    "players": "1-8人",
+    "desc_cht": "四代本體加上編輯武將與都市參數、追加劇本的加強版，延續以統一中國為目標的君主經營。",
+    "note": "DOS中文PK版發售年未確認（1995年5月目錄仍列預告），year留null",
+    "sources": [
+     "https://zh.wikipedia.org/wiki/%E4%B8%89%E5%9C%8B%E5%BF%97IV",
+     "https://cdosgame.simagame.me/topics/%E7%AC%AC%E4%B8%89%E6%B3%A2%E7%B6%9C%E5%90%88%E8%BB%9F%E9%AB%94%E7%9B%AE%E9%8C%84/"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "DOS",
+   "code": "ETIN",
+   "title_cht": "倚天屠龍記",
+   "year": 1994,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "智冠1994 intake候選；real-mode PKLITE、自帶FONT.C16、疑FM+SB語音無MIDI"
+   },
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "etin.exe",
+    "revision": "2026-12-15 intake",
+    "revision_note": "sango2 runtime fork（BATTLEEU 為既有 engine 同步 F11/F12/Alt+Enter）"
+   },
+   "identity": {
+    "detect_file": "ETIN.EXE",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "SHA256/size 尚未記錄"
+   },
+   "launch": {
+    "program": "ETIN.EXE",
+    "chain": [
+     "ETIN.EXE"
+    ],
+    "working_dir": "GAME\\ETIN\\",
+    "disc": {
+     "requirement": "unknown",
+     "note": "光碟/磁片需求未盤點"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "native",
+    "mouse_note": "實測 INT33 range 0..319/0..199；選單確認靠滑鼠左鍵，上下靠數字鍵盤 kp2/kp8",
+    "gamepad": {
+     "source": "unknown",
+     "note": "未盤點"
+    },
+    "cheat": {
+     "status": "not_located",
+     "keys": [],
+     "note": "未定位且疑無金錢系統：狀態畫面只有生命/武力/內力，網路資料稱物品無法買賣；F12/CAPS 誠實 no-op"
+    },
+    "bezel": "supported",
+    "quicksave": "unknown",
+    "midi": {
+     "paths": [
+      "unknown"
+     ],
+     "status": "unknown",
+     "note": "未盤點"
+    }
+   },
+   "validation": {
+    "overall": "playable_headless",
+    "boot": "verified",
+    "title": "verified",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": 1800,
+    "real_machine": "unverified",
+    "notes": [
+     "2026-12-15 headless: 直啟進遊戲（客棧場景）、Esc 選單、狀態畫面實測",
+     "金錢 max 未定位/疑無此系統",
+     "實機 Windows 未驗",
+     "存讀檔/戰鬥/結局未驗"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\ETIN\\",
+    "settings_namespace": "ETIN",
+    "cover_path_pattern": "Info\\ETIN.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 43,
+    "include": true
+   },
+   "info": {
+    "title_en": null,
+    "title_original": null,
+    "genre_cht": "角色扮演",
+    "developer": "智冠科技",
+    "publisher": "智冠科技",
+    "players": null,
+    "desc_cht": "改編金庸小說的角色扮演，劇情大致忠於原著，機關謎題多、難度偏高。",
+    "note": "1994-04-20",
+    "sources": [
+     "https://forum.gamer.com.tw/Co.php?bsn=60402&sn=1278",
+     "https://bgm.tv/subject/340817"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "PC98",
+   "code": "KOUKAI1",
+   "title_cht": "大航海時代1",
+   "year": 1990,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "PC-98版 intake；boot chain可進MAIN，輸入推進與存檔未完成"
+   },
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "koukai1.exe",
+    "revision": "retropc98-20261215",
+    "revision_note": "引擎已可啟動（合併包/MIDI/4:3 累積更新）；存檔/FM 實機待驗"
+   },
+   "identity": {
+    "detect_file": "KOEI.COM",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "SHA256/size 尚未記錄"
+   },
+   "launch": {
+    "program": "KOEI.COM",
+    "chain": [
+     "KOEI.COM",
+     "FMDRV.COM",
+     "MOUSE.COM",
+     "OPEN.EXE",
+     "MAIN.EXE",
+     "END.EXE"
+    ],
+    "working_dir": null,
+    "disc": {
+     "requirement": "unknown",
+     "note": "光碟/磁片需求未盤點"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "unknown",
+    "mouse_note": "PC98 滑鼠模型未盤點，不得套 DOS INT33 分類",
+    "gamepad": {
+     "source": "unknown",
+     "note": "未盤點"
+    },
+    "cheat": {
+     "status": "unknown",
+     "keys": [],
+     "note": "intake 中，未盤點"
+    },
+    "bezel": "not_synced",
+    "quicksave": "unknown",
+    "midi": {
+     "paths": [
+      "unknown"
+     ],
+     "status": "unknown",
+     "note": "未盤點"
+    }
+   },
+   "validation": {
+    "overall": "headless_boot",
+    "boot": "headless_verified",
+    "title": "unknown",
+    "gameplay": "unknown",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": null,
+    "real_machine": "unverified",
+    "notes": [
+     "2026-12-15 引擎交付，headless 驗證到主選單/遊戲內",
+     "存檔與 FM 出聲實機待驗",
+     "latency 未量測"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\KOUKAI1\\",
+    "settings_namespace": "KOUKAI1",
+    "cover_path_pattern": "Info\\KOUKAI1.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 104,
+    "include": true
+   },
+   "info": {
+    "title_en": "Uncharted Waters",
+    "title_original": "大航海時代",
+    "genre_cht": "歷史模擬角色扮演",
+    "developer": "光榮（KOEI）",
+    "publisher": "光榮（KOEI）",
+    "players": "1人",
+    "desc_cht": "沒落葡萄牙貴族子弟出海經商探險，靠貿易與聲望一步步奪回家族爵位。",
+    "note": "PC-9801版1990-07-26",
+    "sources": [
+     "http://ja.wikipedia.org/wiki/大航海時代_(ゲーム)"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "PC98",
+   "code": "PM2",
+   "title_cht": "美少女夢工場2",
+   "year": 1993,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "PC-98版 intake；8255滑鼠直讀未餵食，游標未動"
+   },
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "pm2.exe",
+    "revision": "retropc98-20261215",
+    "revision_note": "引擎已可啟動（合併包/MIDI/4:3 累積更新）；存檔/FM 實機待驗"
+   },
+   "identity": {
+    "detect_file": "PM2.EXE",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "SHA256/size 尚未記錄"
+   },
+   "launch": {
+    "program": "PM2.EXE",
+    "chain": [
+     "PM2.EXE"
+    ],
+    "working_dir": null,
+    "disc": {
+     "requirement": "unknown",
+     "note": "光碟/磁片需求未盤點"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "unknown",
+    "mouse_note": "PC98 滑鼠模型未盤點，不得套 DOS INT33 分類",
+    "gamepad": {
+     "source": "unknown",
+     "note": "未盤點"
+    },
+    "cheat": {
+     "status": "unknown",
+     "keys": [],
+     "note": "intake 中，未盤點"
+    },
+    "bezel": "not_synced",
+    "quicksave": "unknown",
+    "midi": {
+     "paths": [
+      "unknown"
+     ],
+     "status": "unknown",
+     "note": "未盤點"
+    }
+   },
+   "validation": {
+    "overall": "headless_boot",
+    "boot": "headless_verified",
+    "title": "unknown",
+    "gameplay": "unknown",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": null,
+    "real_machine": "unverified",
+    "notes": [
+     "2026-12-15 引擎交付，headless 驗證到主選單/遊戲內",
+     "存檔與 FM 出聲實機待驗",
+     "latency 未量測"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\PM2\\",
+    "settings_namespace": "PM2",
+    "cover_path_pattern": "Info\\PM2.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 105,
+    "include": true
+   },
+   "info": {
+    "title_en": "Princess Maker 2",
+    "title_original": "プリンセスメーカー2",
+    "genre_cht": "育成模擬",
+    "developer": "GAINAX",
+    "publisher": "GAINAX",
+    "players": "1人",
+    "desc_cht": "扮演救國勇者收養天界託付的十歲少女，安排八年的課程與打工，決定她成年後的命運。",
+    "note": "PC-9801版1993-06-15首發",
+    "sources": [
+     "http://ja.wikipedia.org/wiki/プリンセスメーカー2",
+     "https://acg.gamer.com.tw/acgDetail.php?s=17030"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
+   }
+  },
+  {
+   "platform": "PC98",
+   "code": "PD2D",
+   "title_cht": "POWER DoLLS 2 DASH",
+   "year": 1995,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "edition 差異未盤點"
+   },
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "pd2d.exe",
+    "revision": "retropc98-intake20261215",
+    "revision_note": "rusty-bin fork runtime（4:3/咖啡邊條/F2下拉/MIDI In-Out）"
+   },
+   "identity": {
+    "detect_file": "PD2SHELL.EXE",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "映像 SHA256 見 intake 報告，逐檔未記錄"
+   },
+   "launch": {
+    "program": "PD2SHELL.EXE",
+    "chain": [
+     "PD2SHELL.EXE",
+     "PD2SHELL.EXE",
+     "OPENING/TACTICS/BRIEFING/CHOICE/REPORT/STARTUP.EXE",
+     "EMI/NARU/SARI.COM"
+    ],
+    "working_dir": null,
+    "disc": {
+     "requirement": "user_supplied_files",
+     "note": "硬碟安裝型：PD2D 資料夾內容合併放 GAME\\PD2D\\"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "unknown",
+    "mouse_note": "PC98 滑鼠模型逐款未盤點（INT33/8255 直讀待實機）",
+    "gamepad": {
+     "source": "unknown",
+     "note": "未盤點"
+    },
+    "cheat": {
+     "status": "unknown",
+     "keys": [],
+     "note": "金錢 max 未定位（見 intake20261215/CHEATS.md）"
+    },
+    "bezel": "coffee_bars_4_3",
+    "quicksave": "unknown",
+    "midi": {
+     "paths": [
+      "pc98_fm_ym2608",
+      "midi_mpu_pc98"
+     ],
+     "status": "implemented_unverified",
+     "note": "FM+MIDI 雙路線（FM.CFG/MIDI.CFG）；MidiOut 預設 USB MIDI，目標音源（GS/LA）待實機查證"
+    }
+   },
+   "validation": {
+    "overall": "headless_boot",
+    "boot": "headless_verified",
+    "title": "headless_screenshot",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": null,
+    "real_machine": "unverified",
+    "notes": [
+     "intake 2026-12-15 完整未損壞",
+     "實機待驗（滑鼠/存檔/FM或MIDI出聲）",
+     "latency 未量測"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\PD2D\\",
+    "settings_namespace": "PD2D",
+    "cover_path_pattern": "Info\\PD2D.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 110,
+    "include": true
+   },
+   "info": {
+    "title_en": "Power Dolls 2 Dash",
+    "title_original": "POWER DoLLS 2 DASH",
+    "genre_cht": "回合制戰術模擬",
+    "developer": "工畫堂（Kogado）",
+    "publisher": "工畫堂（Kogado）",
+    "players": "1人",
+    "desc_cht": "指揮女性機甲部隊 DoLLS，在六角格戰場上以索敵、火力與機動完成一連串潛入與強襲任務。",
+    "note": "PC-9801版1995-09-08；《2》劇本集，10本原創戰役",
+    "sources": [
+     "https://ja.wikipedia.org/wiki/パワードール"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先，其次維基百科/官方；只取事實，簡介自寫；intake 報告 2026-12-15"
+   }
+  },
+  {
+   "platform": "PC98",
+   "code": "TAIKOU2",
+   "title_cht": "太閤立志傳2",
+   "year": 1995,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "edition 差異未盤點"
+   },
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "taikou2.exe",
+    "revision": "retropc98-intake20261215",
+    "revision_note": "rusty-bin fork runtime（4:3/咖啡邊條/F2下拉/MIDI In-Out）"
+   },
+   "identity": {
+    "detect_file": "TAIKOU2.COM",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "映像 SHA256 見 intake 報告，逐檔未記錄"
+   },
+   "launch": {
+    "program": "TAIKOU2.COM",
+    "chain": [
+     "TAIKOU2.COM",
+     "FMDRV.COM",
+     "MMOUSE.COM",
+     "GRP98W/GRP98EXW.EXE",
+     "KEMM.EXE",
+     "PREOPEN.EXE",
+     "OPEN.EXE",
+     "MAIN.EXE",
+     "END.EXE"
+    ],
+    "working_dir": null,
+    "disc": {
+     "requirement": "user_supplied_files",
+     "note": "硬碟安裝型：TAIKOU2 資料夾內容合併放 GAME\\TAIKOU2\\；需 EMS（KEMM）"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "unknown",
+    "mouse_note": "PC98 滑鼠模型逐款未盤點（INT33/8255 直讀待實機）",
+    "gamepad": {
+     "source": "unknown",
+     "note": "未盤點"
+    },
+    "cheat": {
+     "status": "unknown",
+     "keys": [],
+     "note": "金錢 max 未定位（見 intake20261215/CHEATS.md）"
+    },
+    "bezel": "coffee_bars_4_3",
+    "quicksave": "unknown",
+    "midi": {
+     "paths": [
+      "pc98_fm_ym2608"
+     ],
+     "status": "implemented_unverified",
+     "note": "FM-OPN（FMDRV），無 MIDI 證據"
+    }
+   },
+   "validation": {
+    "overall": "headless_boot",
+    "boot": "headless_verified",
+    "title": "headless_screenshot",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": null,
+    "real_machine": "unverified",
+    "notes": [
+     "intake 2026-12-15 完整未損壞",
+     "實機待驗（滑鼠/存檔/FM或MIDI出聲）",
+     "latency 未量測"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\TAIKOU2\\",
+    "settings_namespace": "TAIKOU2",
+    "cover_path_pattern": "Info\\TAIKOU2.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 110,
+    "include": true
+   },
+   "info": {
+    "title_en": "Taiko Risshiden II",
+    "title_original": "太閤立志伝II",
+    "genre_cht": "歷史模擬（リコエイション）",
+    "developer": "光榮（KOEI）",
+    "publisher": "光榮（KOEI）",
+    "players": "1人",
+    "desc_cht": "從木下藤吉郎等武將中選一人，在戰國亂世靠主命、內政、劍術與人脈一步步出人頭地。",
+    "note": "PC-98版1995-03首發；音樂岩崎琢",
+    "sources": [
+     "http://ja.wikipedia.org/wiki/太閤立志伝II"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先，其次維基百科/官方；只取事實，簡介自寫；intake 報告 2026-12-15"
+   }
+  },
+  {
+   "platform": "PC98",
+   "code": "TEK",
+   "title_cht": "提督之決斷",
+   "year": 1989,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "edition 差異未盤點"
+   },
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "tek.exe",
+    "revision": "retropc98-intake20261215",
+    "revision_note": "rusty-bin fork runtime（4:3/咖啡邊條/F2下拉/MIDI In-Out）"
+   },
+   "identity": {
+    "detect_file": "RENMAIN.EXE",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "映像 SHA256 見 intake 報告，逐檔未記錄"
+   },
+   "launch": {
+    "program": "RENMAIN.EXE",
+    "chain": [
+     "RENMAIN.EXE",
+     "FMDRV.COM"
+    ],
+    "working_dir": null,
+    "disc": {
+     "requirement": "user_supplied_files",
+     "note": "雙碟 A/B 合併放 GAME\\TEK\\，同名 A 碟優先"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "unknown",
+    "mouse_note": "PC98 滑鼠模型逐款未盤點（INT33/8255 直讀待實機）",
+    "gamepad": {
+     "source": "unknown",
+     "note": "未盤點"
+    },
+    "cheat": {
+     "status": "unknown",
+     "keys": [],
+     "note": "金錢 max 未定位（見 intake20261215/CHEATS.md）"
+    },
+    "bezel": "coffee_bars_4_3",
+    "quicksave": "unknown",
+    "midi": {
+     "paths": [
+      "pc98_fm_ym2608"
+     ],
+     "status": "implemented_unverified",
+     "note": "FM-OPN（FMDRV 3.08），無 MIDI 證據"
+    }
+   },
+   "validation": {
+    "overall": "headless_boot",
+    "boot": "headless_verified",
+    "title": "headless_screenshot",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": null,
+    "real_machine": "unverified",
+    "notes": [
+     "intake 2026-12-15 完整未損壞",
+     "實機待驗（滑鼠/存檔/FM或MIDI出聲）",
+     "latency 未量測"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\TEK\\",
+    "settings_namespace": "TEK",
+    "cover_path_pattern": "Info\\TEK.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 110,
+    "include": true
+   },
+   "info": {
+    "title_en": "P.T.O. Pacific Theater of Operations",
+    "title_original": "提督の決断",
+    "genre_cht": "戰略模擬",
+    "developer": "光榮（KOEI）",
+    "publisher": "光榮（KOEI）",
+    "players": "1-2人",
+    "desc_cht": "扮演聯合艦隊或太平洋艦隊司令長官，在太平洋戰場調度艦隊、經營國力，爭奪四十八處基地。",
+    "note": "PC-9801版1989-09-21首發；音樂宮川泰；WWII遊戲系列第1作",
+    "sources": [
+     "http://ja.wikipedia.org/wiki/提督の決断"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先，其次維基百科/官方；只取事實，簡介自寫；intake 報告 2026-12-15"
+   }
+  },
+  {
+   "platform": "PC98",
+   "code": "KOURYUUKI",
+   "title_cht": "項劉記",
+   "year": 1993,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "edition 差異未盤點"
+   },
+   "status": "intake",
+   "engine": {
+    "kind": "none_yet",
+    "name": null,
+    "revision": null,
+    "revision_note": "intake 完整未損壞，引擎未就緒，選單誠實標未就緒"
+   },
+   "identity": {
+    "detect_file": "KANSO.COM",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "映像 SHA256 見 intake 報告，逐檔未記錄"
+   },
+   "launch": {
+    "program": "KANSO.COM",
+    "chain": [
+     "KANSO.COM",
+     "FMDRV.COM",
+     "MOUSE.COM",
+     "GRPDRV/GRPDRVEX.EXE",
+     "OPEN.EXE",
+     "MAIN.EXE",
+     "END.EXE"
+    ],
+    "working_dir": null,
+    "disc": {
+     "requirement": "user_supplied_files",
+     "note": "硬碟安裝型：KOURYU 資料夾內容合併放 GAME\\KOURYUUKI\\"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "unknown",
+    "mouse_note": "PC98 滑鼠模型逐款未盤點（INT33/8255 直讀待實機）",
+    "gamepad": {
+     "source": "unknown",
+     "note": "未盤點"
+    },
+    "cheat": {
+     "status": "unknown",
+     "keys": [],
+     "note": "金錢 max 未定位（見 intake20261215/CHEATS.md）"
+    },
+    "bezel": "not_synced",
+    "quicksave": "unknown",
+    "midi": {
+     "paths": [
+      "pc98_fm_ym2608"
+     ],
+     "status": "unknown",
+     "note": "FM-OPN（FMDRV），無 MIDI 證據"
+    }
+   },
+   "validation": {
+    "overall": "intake",
+    "boot": "unknown",
+    "title": "unknown",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": null,
+    "real_machine": "unverified",
+    "notes": [
+     "intake 2026-12-15 完整未損壞",
+     "實機待驗（滑鼠/存檔/FM或MIDI出聲）",
+     "latency 未量測"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\KOURYUUKI\\",
+    "settings_namespace": "KOURYUUKI",
+    "cover_path_pattern": "Info\\KOURYUUKI.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 110,
+    "include": false
+   },
+   "info": {
+    "title_en": "Rise of the Phoenix",
+    "title_original": "項劉記",
+    "genre_cht": "歷史模擬",
+    "developer": "光榮（KOEI）",
+    "publisher": "光榮（KOEI）",
+    "players": "1-2人",
+    "desc_cht": "楚漢相爭：扮演項羽或劉邦，以軍團為單位行軍作戰、經營都市，擊敗對手一統天下。",
+    "note": "PC-9801版1993-07-21首發；音樂長谷川智樹",
+    "sources": [
+     "http://ja.wikipedia.org/wiki/項劉記"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先，其次維基百科/官方；只取事實，簡介自寫；intake 報告 2026-12-15"
+   }
+  },
+  {
+   "platform": "PC98",
+   "code": "LIBERTY",
+   "title_cht": "獨立戰爭",
+   "year": 1993,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "edition 差異未盤點"
+   },
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "liberty.exe",
+    "revision": "retropc98-intake20261215",
+    "revision_note": "rusty-bin fork runtime（4:3/咖啡邊條/F2下拉/MIDI In-Out）"
+   },
+   "identity": {
+    "detect_file": "LIBERTY.COM",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "映像 SHA256 見 intake 報告，逐檔未記錄"
+   },
+   "launch": {
+    "program": "LIBERTY.COM",
+    "chain": [
+     "LIBERTY.COM",
+     "FMDRV.COM",
+     "MOUSE.COM",
+     "GRPDRV/GRPDRVEX.EXE",
+     "OPEN.EXE",
+     "MAIN.EXE",
+     "END.EXE"
+    ],
+    "working_dir": null,
+    "disc": {
+     "requirement": "user_supplied_files",
+     "note": "硬碟安裝型：LIBERTY 資料夾內容合併放 GAME\\LIBERTY\\"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "unknown",
+    "mouse_note": "PC98 滑鼠模型逐款未盤點（INT33/8255 直讀待實機）",
+    "gamepad": {
+     "source": "unknown",
+     "note": "未盤點"
+    },
+    "cheat": {
+     "status": "unknown",
+     "keys": [],
+     "note": "金錢 max 未定位（見 intake20261215/CHEATS.md）"
+    },
+    "bezel": "coffee_bars_4_3",
+    "quicksave": "unknown",
+    "midi": {
+     "paths": [
+      "pc98_fm_ym2608"
+     ],
+     "status": "implemented_unverified",
+     "note": "FM-OPN（FMDRV），無 MIDI 證據"
+    }
+   },
+   "validation": {
+    "overall": "headless_boot",
+    "boot": "headless_verified",
+    "title": "headless_screenshot",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": null,
+    "real_machine": "unverified",
+    "notes": [
+     "intake 2026-12-15 完整未損壞",
+     "實機待驗（滑鼠/存檔/FM或MIDI出聲）",
+     "latency 未量測"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\LIBERTY\\",
+    "settings_namespace": "LIBERTY",
+    "cover_path_pattern": "Info\\LIBERTY.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 110,
+    "include": true
+   },
+   "info": {
+    "title_en": "Liberty or Death",
+    "title_original": "独立戦争 Liberty or Death",
+    "genre_cht": "歷史模擬",
+    "developer": "光榮（KOEI）",
+    "publisher": "光榮（KOEI）",
+    "players": "1人",
+    "desc_cht": "美國獨立戰爭：扮演華盛頓或蓋奇將軍，分配預算、經營殖民地、指揮部隊爭奪每一區。",
+    "note": "PC-9801版1993-09-27",
+    "sources": [
+     "http://ja.wikipedia.org/wiki/独立戦争_Liberty_or_Death"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先，其次維基百科/官方；只取事實，簡介自寫；intake 報告 2026-12-15"
+   }
+  },
+  {
+   "platform": "PC98",
+   "code": "BANDIT",
+   "title_cht": "水滸傳・天命之誓",
+   "year": 1989,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "edition 差異未盤點"
+   },
+   "status": "intake",
+   "engine": {
+    "kind": "none_yet",
+    "name": null,
+    "revision": null,
+    "revision_note": "intake 完整未損壞，引擎未就緒，選單誠實標未就緒"
+   },
+   "identity": {
+    "detect_file": "MAIN.EXE",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "映像 SHA256 見 intake 報告，逐檔未記錄"
+   },
+   "launch": {
+    "program": "MAIN.EXE",
+    "chain": [
+     "OPEN.EXE",
+     "MAIN.EXE",
+     "END.EXE",
+     "OPN.COM"
+    ],
+    "working_dir": null,
+    "disc": {
+     "requirement": "user_supplied_files",
+     "note": "雙碟 A/B 合併（引擎未就緒）"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "unknown",
+    "mouse_note": "PC98 滑鼠模型逐款未盤點（INT33/8255 直讀待實機）",
+    "gamepad": {
+     "source": "unknown",
+     "note": "未盤點"
+    },
+    "cheat": {
+     "status": "unknown",
+     "keys": [],
+     "note": "金錢 max 未定位（見 intake20261215/CHEATS.md）"
+    },
+    "bezel": "not_synced",
+    "quicksave": "unknown",
+    "midi": {
+     "paths": [
+      "pc98_fm_ym2608"
+     ],
+     "status": "unknown",
+     "note": "OPN FM（OPN.COM），無 MIDI 證據"
+    }
+   },
+   "validation": {
+    "overall": "intake",
+    "boot": "unknown",
+    "title": "unknown",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": null,
+    "real_machine": "unverified",
+    "notes": [
+     "intake 2026-12-15 完整未損壞",
+     "實機待驗（滑鼠/存檔/FM或MIDI出聲）",
+     "latency 未量測"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\BANDIT\\",
+    "settings_namespace": "BANDIT",
+    "cover_path_pattern": "Info\\BANDIT.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 110,
+    "include": false
+   },
+   "info": {
+    "title_en": "Bandit Kings of Ancient China",
+    "title_original": "水滸伝・天命の誓い",
+    "genre_cht": "歷史模擬",
+    "developer": "光榮（KOEI）",
+    "publisher": "光榮（KOEI）",
+    "players": null,
+    "desc_cht": "北宋末年，扮演梁山好漢招兵買馬、經營州府，向腐敗的朝廷與高俅挑戰。",
+    "note": "PC-98版1989年；人數未查證不填",
+    "sources": [
+     "https://en.wikipedia.org/wiki/Bandit_Kings_of_Ancient_China"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先，其次維基百科/官方；只取事實，簡介自寫；intake 報告 2026-12-15"
+   }
+  },
+  {
+   "platform": "PC98",
+   "code": "KHAN",
+   "title_cht": "成吉思汗・蒼狼與白牝鹿",
+   "year": 1987,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "edition 差異未盤點"
+   },
+   "status": "intake",
+   "engine": {
+    "kind": "none_yet",
+    "name": null,
+    "revision": null,
+    "revision_note": "intake 完整未損壞，引擎未就緒，選單誠實標未就緒"
+   },
+   "identity": {
+    "detect_file": "MAIN.EXE",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "映像 SHA256 見 intake 報告，逐檔未記錄"
+   },
+   "launch": {
+    "program": "MAIN.EXE",
+    "chain": [
+     "OPEN/MAIN/END（推定）",
+     "OPN.COM"
+    ],
+    "working_dir": null,
+    "disc": {
+     "requirement": "user_supplied_files",
+     "note": "雙碟 A/B 合併（引擎未就緒）"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "unknown",
+    "mouse_note": "PC98 滑鼠模型逐款未盤點（INT33/8255 直讀待實機）",
+    "gamepad": {
+     "source": "unknown",
+     "note": "未盤點"
+    },
+    "cheat": {
+     "status": "unknown",
+     "keys": [],
+     "note": "金錢 max 未定位（見 intake20261215/CHEATS.md）"
+    },
+    "bezel": "not_synced",
+    "quicksave": "unknown",
+    "midi": {
+     "paths": [
+      "pc98_fm_ym2608"
+     ],
+     "status": "unknown",
+     "note": "OPN FM（OPN.COM），無 MIDI 證據"
+    }
+   },
+   "validation": {
+    "overall": "intake",
+    "boot": "unknown",
+    "title": "unknown",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": null,
+    "real_machine": "unverified",
+    "notes": [
+     "intake 2026-12-15 完整未損壞",
+     "實機待驗（滑鼠/存檔/FM或MIDI出聲）",
+     "latency 未量測"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\KHAN\\",
+    "settings_namespace": "KHAN",
+    "cover_path_pattern": "Info\\KHAN.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 110,
+    "include": false
+   },
+   "info": {
+    "title_en": "Genghis Khan",
+    "title_original": "蒼き狼と白き牝鹿・元朝秘史",
+    "genre_cht": "歷史模擬",
+    "developer": "光榮（KOEI）",
+    "publisher": "光榮（KOEI）",
+    "players": null,
+    "desc_cht": "扮演鐵木真統一蒙古諸部，再率鐵騎征服歐亞大陸，建立橫跨東西的大帝國。",
+    "note": "PC-98版1987年（MAIN.EXE 1987-12-16）；人數未查證不填",
+    "sources": [
+     "https://en.wikipedia.org/wiki/Genghis_Khan_(video_game)"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先，其次維基百科/官方；只取事實，簡介自寫；intake 報告 2026-12-15"
+   }
+  },
+  {
+   "platform": "PC98",
+   "code": "SAN",
+   "title_cht": "三國志 Ver.2",
+   "year": 1987,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "edition 差異未盤點"
+   },
+   "status": "intake",
+   "engine": {
+    "kind": "none_yet",
+    "name": null,
+    "revision": null,
+    "revision_note": "intake 完整未損壞，引擎未就緒，選單誠實標未就緒"
+   },
+   "identity": {
+    "detect_file": "SANMAIN.EXE",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "映像 SHA256 見 intake 報告，逐檔未記錄"
+   },
+   "launch": {
+    "program": "SANMAIN.EXE",
+    "chain": [
+     "SANMAIN.EXE",
+     "SANGOKU.OVL",
+     "OPN.COM",
+     "SANMUS.COM"
+    ],
+    "working_dir": null,
+    "disc": {
+     "requirement": "user_supplied_files",
+     "note": "雙碟 A/B 合併（引擎未就緒）"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "unknown",
+    "mouse_note": "PC98 滑鼠模型逐款未盤點（INT33/8255 直讀待實機）",
+    "gamepad": {
+     "source": "unknown",
+     "note": "未盤點"
+    },
+    "cheat": {
+     "status": "unknown",
+     "keys": [],
+     "note": "金錢 max 未定位（見 intake20261215/CHEATS.md）"
+    },
+    "bezel": "not_synced",
+    "quicksave": "unknown",
+    "midi": {
+     "paths": [
+      "pc98_fm_ym2608"
+     ],
+     "status": "unknown",
+     "note": "OPN FM（OPN/SANMUS.COM），無 MIDI 證據"
+    }
+   },
+   "validation": {
+    "overall": "intake",
+    "boot": "unknown",
+    "title": "unknown",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": null,
+    "real_machine": "unverified",
+    "notes": [
+     "intake 2026-12-15 完整未損壞",
+     "實機待驗（滑鼠/存檔/FM或MIDI出聲）",
+     "latency 未量測"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\SAN\\",
+    "settings_namespace": "SAN",
+    "cover_path_pattern": "Info\\SAN.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 110,
+    "include": false
+   },
+   "info": {
+    "title_en": "Romance of the Three Kingdoms",
+    "title_original": "三国志",
+    "genre_cht": "歷史模擬",
+    "developer": "光榮（KOEI）",
+    "publisher": "光榮（KOEI）",
+    "players": null,
+    "desc_cht": "三國志系列原點：扮演君主經營領地、登用武將、征戰各州，目標一統天下。",
+    "note": "PC-98版1987年（檔案1987-05-11）；人數未查證不填",
+    "sources": [
+     "https://en.wikipedia.org/wiki/Romance_of_the_Three_Kingdoms_(video_game)"
+    ],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先，其次維基百科/官方；只取事實，簡介自寫；intake 報告 2026-12-15"
+   }
+  },
+  {
+   "platform": "PC98",
+   "code": "MACROSS",
+   "title_cht": "超時空要塞",
+   "year": 1995,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "edition 差異未盤點"
+   },
+   "status": "intake",
+   "engine": {
+    "kind": "none_yet",
+    "name": null,
+    "revision": null,
+    "revision_note": "intake 完整未損壞，引擎未就緒，選單誠實標未就緒"
+   },
+   "identity": {
+    "detect_file": "SKULL_CD.EXE",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "映像 SHA256 見 intake 報告，逐檔未記錄"
+   },
+   "launch": {
+    "program": "SKULL_CD.EXE",
+    "chain": [
+     "SKULL_CD.EXE",
+     "PMD.COM",
+     "MAC4.EXE"
+    ],
+    "working_dir": null,
+    "disc": {
+     "requirement": "user_supplied_files",
+     "note": "硬碟安裝型（引擎未就緒）：SKULL_CD 內容"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "unknown",
+    "mouse_note": "PC98 滑鼠模型逐款未盤點（INT33/8255 直讀待實機）",
+    "gamepad": {
+     "source": "unknown",
+     "note": "未盤點"
+    },
+    "cheat": {
+     "status": "unknown",
+     "keys": [],
+     "note": "金錢 max 未定位（見 intake20261215/CHEATS.md）"
+    },
+    "bezel": "not_synced",
+    "quicksave": "unknown",
+    "midi": {
+     "paths": [
+      "pc98_fm_ym2608"
+     ],
+     "status": "unknown",
+     "note": "PMD FM 音源驅動，無 MIDI 證據"
+    }
+   },
+   "validation": {
+    "overall": "intake",
+    "boot": "unknown",
+    "title": "unknown",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": null,
+    "real_machine": "unverified",
+    "notes": [
+     "intake 2026-12-15 完整未損壞",
+     "實機待驗（滑鼠/存檔/FM或MIDI出聲）",
+     "latency 未量測"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\MACROSS\\",
+    "settings_namespace": "MACROSS",
+    "cover_path_pattern": "Info\\MACROSS.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 110,
+    "include": false
+   },
+   "info": {
+    "title_en": "Macross: Skull Leader Complete Pack",
+    "title_original": "超時空要塞マクロス スカルリーダー コンプリートパック",
+    "genre_cht": "戰略模擬",
+    "developer": "Family Soft",
+    "publisher": "Family Soft",
+    "players": null,
+    "desc_cht": "指揮骷髏中隊的 VF-1 女武神戰機，在宇宙與大氣層戰場迎擊傑特拉帝軍。",
+    "note": "PC-98專用版1995年（原作Skull Leader 1994-05-13）；人數未查證不填",
+    "sources": [],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先，其次維基百科/官方；只取事實，簡介自寫；intake 報告 2026-12-15"
+   }
+  },
+  {
+   "platform": "PC98",
+   "code": "MAHJONG",
+   "title_cht": "麻雀大會",
+   "year": 1987,
+   "variant": {
+    "key": "default",
+    "label": "預設版",
+    "note": "edition 差異未盤點"
+   },
+   "status": "intake",
+   "engine": {
+    "kind": "none_yet",
+    "name": null,
+    "revision": null,
+    "revision_note": "intake 完整未損壞，引擎未就緒，選單誠實標未就緒"
+   },
+   "identity": {
+    "detect_file": "（raw sector 開機）",
+    "sha256": null,
+    "size_bytes": null,
+    "identity_status": "not_recorded",
+    "signature_check": "映像 SHA256 見 intake 報告，逐檔未記錄"
+   },
+   "launch": {
+    "program": "（raw sector 開機）",
+    "chain": [],
+    "working_dir": null,
+    "disc": {
+     "requirement": "user_supplied_files",
+     "note": "自訂開機＋raw sector，困難型（引擎未就緒）"
+    },
+    "user_supplied_requirements": [
+     "使用者自備合法遊戲檔案"
+    ]
+   },
+   "capabilities": {
+    "mouse_class": "unknown",
+    "mouse_note": "PC98 滑鼠模型逐款未盤點（INT33/8255 直讀待實機）",
+    "gamepad": {
+     "source": "unknown",
+     "note": "未盤點"
+    },
+    "cheat": {
+     "status": "unknown",
+     "keys": [],
+     "note": "金錢 max 未定位（見 intake20261215/CHEATS.md）"
+    },
+    "bezel": "not_synced",
+    "quicksave": "unknown",
+    "midi": {
+     "paths": [
+      "unknown"
+     ],
+     "status": "unknown",
+     "note": "無 FMDRV/MIDI 字串，推測內嵌 FM 驅動"
+    }
+   },
+   "validation": {
+    "overall": "intake",
+    "boot": "unknown",
+    "title": "unknown",
+    "gameplay": "unverified",
+    "battle": "unverified",
+    "save_load": "unverified",
+    "ending": "unverified",
+    "headless_frames": null,
+    "real_machine": "unverified",
+    "notes": [
+     "intake 2026-12-15 完整未損壞",
+     "實機待驗（滑鼠/存檔/FM或MIDI出聲）",
+     "latency 未量測"
+    ]
+   },
+   "user_data": {
+    "separated": true,
+    "save_location": "saves\\MAHJONG\\",
+    "settings_namespace": "MAHJONG",
+    "cover_path_pattern": "Info\\MAHJONG.jpg"
+   },
+   "hints": [],
+   "f1": {
+    "order": 110,
+    "include": false
+   },
+   "info": {
+    "title_en": "Mahjong Taikai",
+    "title_original": "麻雀大会",
+    "genre_cht": "麻將",
+    "developer": "光榮（KOEI）",
+    "publisher": "光榮（KOEI）",
+    "players": null,
+    "desc_cht": "與歷史人物對手在雀莊與大會模式中對局的四人麻將。",
+    "note": "PC-9801版1987-12；人數未查證不填",
+    "sources": [],
+    "researched": "2026-12-15",
+    "source_policy": "巴哈姆特優先，其次維基百科/官方；只取事實，簡介自寫；intake 報告 2026-12-15"
+   }
+  }
+ ]
+}

@@ -1,4 +1,41 @@
-// RetroDOS v1.48 -- unified DOS recompilation launcher (ScummVM-style).
+// RetroDOS v1.65 -- unified DOS recompilation launcher (ScummVM-style).
+// UX P0+P1 2026-12-15: menu remembers last selection + scroll page
+// (RetroDOS.ini [RetroDOS] LastGame/LastIndex/LastPage; returning
+// from a game stays in place, reopening restores it); status badge
+// text (playable / missing files / paused / not ready) beside the
+// status dot, missing-files detail gives the next step (put your
+// own files in GAME\<CODE>\, press F5 to rescan -- F5 implemented
+// in the menu, in-game F11 filter untouched); list sub-line is
+// player language (year / company / music route / has-save, path
+// demoted to a small line in the right detail); right detail is
+// three lines under a smaller cover; F2 rows grouped
+// sound/display/controls/other with a dot on changed-from-default
+// rows.  Info ini now also reads the GameDB template keys
+// (TitleZh/Publisher/Developer/DescZh) so company/desc show up.
+// MIDI In 2026-12-15: F2 MidiInDevice row (None default + WinMM
+// midiInGetNumDevs list) under the MIDI output row; ini
+// MidiInDevice=, env RETRODOS_MIDI_IN_DEVICE to engines, which
+// route the keyboard/input into the guest MPU-401 UART receive
+// FIFO (status 331h bit7 + IRQ2).  None = device never opened.
+// CRT filter params 2026-12-15 (unreleased, merge pending): F2 rows
+// under the filter row -- scanline strength / curvature (0-100,
+// step 10) and phosphor mask / glow / vignette toggles, reference-style
+// defaults 60% / 30% / on / on / on.  Per-game ini keys CrtScan /
+// CrtCurve / CrtMask / CrtGlow / CrtVignette; passed to engines as
+// RETRO_CRT_SCAN / RETRO_CRT_CURVE / RETRO_CRT_MASK / RETRO_CRT_GLOW /
+// RETRO_CRT_VIGNETTE (always, so F11-switching to CRT in-game picks
+// them up; engines apply them in filters.c).
+// UI beautify 2026-12-15 (unreleased, merge pending): unified dark
+// theme shared across the Retro frontends (palette + panel/border/
+// accent-bar helpers below), left list / right cover, Chinese title
+// primary (code/year demoted to the sub-line), larger fonts
+// (list 28px, 10 per page -- matches the F1 text), F1/F2 restyled
+// to the same theme.  No behaviour/settings/env changes.
+// v1.61: DOS/V L1 font server (INT 15h AX=5000h magic far call +
+// INT 10h AX=1800h, mode 72h/country 0051h/lead-byte/cp932) in all
+// non-paused engines, F2 per-game switch default OFF, cheats
+// disabled while on.  Font is user-supplied FONT.DAT/JIS.FNT in
+// the game folder or RetroDOS root -- never bundled (dosv/).
 // Experience layer reworked 2026-12-13 borrowing *concepts* from
 // SDLPAL (sdlpal/sdlpal, GPL-3.0; thanks to Wei Mingzhi and the
 // SDLPAL team): one-page F2 settings (music source / OPL voicing /
@@ -68,6 +105,8 @@ struct Game {
                            // (our engine copied over the DOS game file,
                            // e.g. engines\swd2.exe -> GAME\SWD2\SWD2.EXE)
     std::string dir;       // resolved game dir (relative to root)
+    bool engineFound = false; // engines/<engine> present (rescan/F5)
+    bool hasSave = false;     // saves/<CODE>/ holds a save file
     // Info
     std::string title, infoYear, company, desc;
     bool hasInfo = false;
@@ -77,10 +116,26 @@ struct Game {
     int opl = 0;           // 0 default voicing 1 smooth (oversample request)
     long long detectSize = -1; bool mzOk = false; // signature check
     std::string midi;      // device name substring, "" = default
+    std::string midiIn = "None"; // MIDI In device substring, "None" = off (default)
     int filter = 0;        // 0..5
+    // CRT filter params (F2 rows under filter; reference-style defaults,
+    // applied by engines when the CRT filter is selected).
+    int crtScan = 60;      // scanline strength 0..100, step 10
+    int crtCurve = 30;     // curvature 0..100, step 10
+    int crtMask = 1;       // phosphor mask on/off
+    int crtGlow = 1;       // glow on/off
+    int crtVignette = 1;   // vignette on/off
     int pad = 1, cheat = 1;
     int mouse = -1;        // -1 = per-game default (see initMouseDefaults)
+    int dosv = 0;          // DOS/V L1 font server (v1.61): default OFF, on = cheats disabled
+    int bezel = 1;         // fullscreen side bezels: 0 off 1 solid coffee 2 user art (PAL pilot)
 };
+static int g_lang = 0; // 0 zh-TW, 1 English (F3 toggles, RetroDOS.ini [RetroDOS] Language=)
+// Last menu selection (UX P0): code is the robust key, index/page
+// are the scroll-position fallback when that game is not shown.
+static std::string g_lastGame;
+static int g_lastIndex = 0, g_lastPage = 0;
+static const char *T(const char *zh, const char *en) { return g_lang ? en : zh; }
 static std::vector<Game> g_games = {
     {"RICH2",   "大富翁2",            "1993", "SS.EXE",     "rich2.exe", "SS.EXE"},
     {"SWDA",    "軒轅劍外傳 楓之舞",  "1995", "SWDA.EXE",   "swda.exe", "SWDA.EXE"},
@@ -98,11 +153,31 @@ static std::vector<Game> g_games = {
     {"PM2",     "美少女夢工場2",      "1994", "PM2.EXE",    "pms.exe",  "PM2.EXE"},
     {"PM",      "美少女夢工場",       "1991", "AUTOEXEC.EXE","pms.exe", "AUTOEXEC.EXE"},
     {"ANGEL",   "天使帝國",           "1993", "U.EXE",      "angel.exe", "U.EXE"},
-    {"BATTLEEU","坦克大決戰",         "1993", "TANKTTL.EXE","battleeu.exe","TANK.BAT"},
+    // ANGEL2 intact 2026-12-14: 9 SWF verified non-zero, opening
+    // plays headless. Detect AG2.JS3, never generic GO.EXE.
+    {"ANGEL2",  "天使帝國2",          "—   ", "AG2.JS3",    "angel2.exe", "GO.EXE"},
+    {"BATTLEEU","坦克大決戰",         "1993", "EURMAP.GDV", "battleeu.exe","TANK.BAT"}, // europe.zip layout too (TITLE/TANK); EURMAP.GDV in both
     {"FD",      "炎龍騎士團",         "1994", "FD.EXE",     "fd1.exe",    "FD.EXE"},
+    {"FD2",     "炎龍騎士團2",        "—   ", "FD2.EXE",    "fd2.exe",    "FD2.EXE"},
     {"PAL",     "仙劍奇俠傳",         "1995", "PAL.EXE",    "pal1.exe",   "PAL.EXE"},
     {"MAGIC",   "魔法世紀",           "1993", "MAG1.EXE",   "magic1.exe", "MAG1.EXE"},
     {"MAGIC2",  "魔法世紀2",          "1994", "MG2.EXE",    "magic2.exe", "MG2.EXE"},
+    {"UK",      "聊齋誌異之幽谷傳奇",  "1993", "UK.EXE",     "uk.exe",     "UK.EXE"},
+    {"4R3",     "四川省3 天府之國",    "1993", "4R3.SL",     "s4r3.exe",   "4R3.SL"},
+    {"DKS",     "魔武王",             "1994", "DKS.EXE",    "dks.exe",    "DKS.EXE"},
+    {"RS2",     "RS-2",               "1990", "S.EXE",      "rs2.exe",    "S.EXE"},
+    {"SNOW",    "魔法公主大冒險",      "1995", "SNOW.EXE",   "snow.exe",   "SNOW.EXE"},
+    {"DAWNRAID","拂曉攻擊",           "1990", "DR.EXE",     "dawn.exe",   "DR.EXE"},
+    // SANGO2 (Panda 1995): detect original EXE; engine runs the
+    // user's SANGO2.COM loader when present, else the EXE itself
+    // (manual password).  Music via F2 -> CFG[50] synthesis.
+    {"SANGO2",  "三國志武將爭霸2",    "1995", "SANGO2.EXE", "sango2.exe", "SANGO2.COM"},
+    // Intake 2026-12-15: KOEI three reach MAIN original password
+    // prompt headless (manual password, not bypassed); ETIN in-game.
+    {"KOUKAI",  "大航海時代",         "—   ", "ALLHAN.16P", "koukai.exe", "KOEI.COM"},
+    {"SAN3",    "三國志3",            "1994", "HEXIKKI.DAT","san3.exe",   "KOEI.COM"},
+    {"SAN4PK",  "三國志4威力加強版",  "—   ", "PKSAN4.VER", "san4pk.exe", "SAN4.COM"},
+    {"ETIN",    "倚天屠龍記",         "1994", "ETIN.EXE",   "etin.exe",   "ETIN.EXE"},
 };
 static const char *FILTERS[] = {"Original","xBRZ","hqx","Super Eagle","CRT","ScaleFX"};
 static const char *SOUNDS[] = {"OPL (FM)","Sound Blaster","MIDI"};
@@ -157,6 +232,18 @@ static bool ieq(const std::string &a, const char *b) {
         if (tolower((unsigned char)a[i]) != tolower((unsigned char)b[i])) return false;
     return true;
 }
+// F2 mouse redefinition (v1.59, Chang 2026-12-14): native-mouse
+// games get INT 33h position/buttons only, enhancement (relative
+// direction taps + button-key emulation + wheel taps) disabled;
+// non-native games get the relative-motion enhancement.  Returns
+// 1 native, 0 enhance, -1 no mouse path / paused-unsynced.
+static int mouseClass(const char *code) {
+    static const char *native[] = {"RICH2","DOR","FD","PAL","MAGIC","MAGIC2","4R3","DKS","ANGEL","ANGEL2","SAN3","SAN4PK","ETIN","BATTLEEU","KOUKAI"}; // SAN3/SAN4PK/ETIN/BATTLEEU native INT33 measured; KOUKAI presumed native (same KOEI shell), unverified; // ANGEL2 native INT33 (guest sets range; prep, unverified - data damaged)
+    static const char *enhance[] = {"SWDA","SWD2","YMD","MG1","MG2","DIF","AIR","DIF2","UK","RS2","SNOW","DAWNRAID"};
+    for (auto c : native) if (ieq(code, c)) return 1;
+    for (auto c : enhance) if (ieq(code, c)) return 0;
+    return -1;
+}
 // Menu search (2026-12-13): substring match, ASCII case-insensitive so
 // "swd" finds SWD2/SWDA; UTF-8 bytes compare as-is so Chinese queries
 // (軒轅) match the Chinese title.  Empty needle matches everything.
@@ -181,6 +268,64 @@ static void popUtf8(std::string &s) {
     s.resize(n);
 }
 
+// ---------- status badge + player-language sub-line (UX P0+P1) ----------
+// Paused set mirrors the F1 support list (paused, not deleted);
+// FD2 was abandoned (DOS/4GW) and its engine does not ship, so it
+// is honestly "not ready" even when media is present.
+static bool pausedGame(const char *code) {
+    const char *paused[] = {"EVILAND", "DFORCE", "PM", "PM2"};
+    for (auto c : paused) if (ieq(code, c)) return true;
+    return false;
+}
+enum GameStatus { GS_PLAYABLE, GS_MISSING, GS_PAUSED, GS_NOTREADY };
+static GameStatus gameStatus(const Game &g) {
+    if (pausedGame(g.code)) return GS_PAUSED;
+    if (ieq(g.code, "FD2")) return GS_NOTREADY;
+    if (g.mixedAngel || g.peShadow) return GS_NOTREADY;
+    if (!g.found) return GS_MISSING;
+    if (!g.engineFound) return GS_NOTREADY;
+    return GS_PLAYABLE;
+}
+static const char *statusLabel(GameStatus st) {
+    switch (st) {
+    case GS_PLAYABLE: return T("可玩", "Playable");
+    case GS_MISSING:  return T("缺媒體", "Missing files");
+    case GS_PAUSED:   return T("暫停", "Paused");
+    default:          return T("未就緒", "Not ready");
+    }
+}
+// Music route in player language, from the current F2 setting
+// (honest: "auto" does not claim a route the game may not have).
+static const char *musicLabel(const Game &g) {
+    switch (g.music) {
+    case 2: return T("MIDI 外接", "External MIDI");
+    case 1: return "FM";
+    case 3: return "Sound Blaster";
+    default: return T("音樂自動", "Music auto");
+    }
+}
+// List second line: year / company / music route / has-save.
+// The engineering path moved to the right detail small line.
+static std::string playerSubLine(const Game &g) {
+    std::string out;
+    auto add = [&](const std::string &part) {
+        if (part.empty()) return;
+        if (!out.empty()) out += " · ";
+        out += part;
+    };
+    std::string yr = !g.infoYear.empty() ? g.infoYear : std::string(g.year);
+    if (yr.find_first_not_of(" —") != std::string::npos) add(trim(yr));
+    std::string comp = g.company;
+    size_t paren = comp.find("（");
+    if (paren != std::string::npos) comp = comp.substr(0, paren);
+    paren = comp.find('(');
+    if (paren != std::string::npos) comp = comp.substr(0, paren);
+    add(trim(comp));
+    add(musicLabel(g));
+    if (g.hasSave) add(T("有存檔", "Has save"));
+    return out.empty() ? std::string(g.code) : out;
+}
+
 // Mouse defaults (2026-12-13, Chang, formal GitHub release):
 // ALL games default mouse ON in F2; F2 can turn it off per game
 // and the choice persists as Mouse= in RetroDOS.ini.  One-time
@@ -196,6 +341,12 @@ static void initMouseDefaults() {
 }
 
 // ---------- settings / info ini ----------
+// CRT percent values (scan/curve) live on a 0..100 grid, step 10;
+// clamp and snap hand-edited ini values onto that grid.
+static int clampCrtPercent(int v) {
+    v = std::min(100, std::max(0, v));
+    return ((v + 5) / 10) * 10;
+}
 static void loadSettings() {
     std::string cur;
     std::string text = readFile(g_root + "RetroDOS.ini");
@@ -209,29 +360,48 @@ static void loadSettings() {
         size_t eq = line.find('=');
         if (eq == std::string::npos) continue;
         std::string k = trim(line.substr(0, eq)), v = trim(line.substr(eq + 1));
+        if (ieq(cur, "RetroDOS") && k == "Language") g_lang = (v == "en" || v == "1") ? 1 : 0;
+        else if (ieq(cur, "RetroDOS") && k == "LastGame") g_lastGame = v;
+        else if (ieq(cur, "RetroDOS") && k == "LastIndex") g_lastIndex = std::max(0, atoi(v.c_str()));
+        else if (ieq(cur, "RetroDOS") && k == "LastPage") g_lastPage = std::max(0, atoi(v.c_str()));
         for (auto &g : g_games) if (ieq(cur, g.code)) {
             if (k == "Sound") { g.sound = atoi(v.c_str());
                 g.music = g.sound == 2 ? 2 : g.sound == 1 ? 3 : 0; }
             else if (k == "Music") g.music = std::min(3, std::max(0, atoi(v.c_str())));
             else if (k == "OplCore") g.opl = atoi(v.c_str()) ? 1 : 0;
             else if (k == "MidiDevice") g.midi = v;
-            else if (k == "Filter") g.filter = atoi(v.c_str());
+            else if (k == "MidiInDevice") g.midiIn = v.empty() ? "None" : v;
+            else if (k == "Filter") g.filter = std::min(5, std::max(0, atoi(v.c_str())));
+            else if (k == "CrtScan") g.crtScan = clampCrtPercent(atoi(v.c_str()));
+            else if (k == "CrtCurve") g.crtCurve = clampCrtPercent(atoi(v.c_str()));
+            else if (k == "CrtMask") g.crtMask = atoi(v.c_str()) ? 1 : 0;
+            else if (k == "CrtGlow") g.crtGlow = atoi(v.c_str()) ? 1 : 0;
+            else if (k == "CrtVignette") g.crtVignette = atoi(v.c_str()) ? 1 : 0;
             else if (k == "Pad") g.pad = atoi(v.c_str());
             else if (k == "Cheat") g.cheat = atoi(v.c_str());
             else if (k == "Mouse") { if (mouseV3) g.mouse = atoi(v.c_str()) ? 1 : 0; }
+            else if (k == "Dosv") g.dosv = atoi(v.c_str()) ? 1 : 0;
+            else if (k == "Bezel") g.bezel = std::min(2, std::max(0, atoi(v.c_str())));
         }
     }
 }
 static void saveSettings() {
     FILE *f = fopen((g_root + "RetroDOS.ini").c_str(), "wb");
     if (!f) return;
-    fprintf(f, "; RetroDOS per-game settings (F2 in menu)\r\n; MouseDefaults=v3 (all games mouse ON by default, F2 to disable)\r\n");
+    fprintf(f, "; RetroDOS per-game settings (F2 in menu)\r\n; MouseDefaults=v3 (all games mouse ON by default, F2 to disable)\r\n[RetroDOS]\r\nLanguage=%s\r\nLastGame=%s\r\nLastIndex=%d\r\nLastPage=%d\r\n\r\n",
+            g_lang ? "en" : "zh-TW", g_lastGame.c_str(), g_lastIndex, g_lastPage);
     for (auto &g : g_games)
-        fprintf(f, "[%s]\r\nMusic=%d\r\nSound=%d\r\nOplCore=%d\r\nMidiDevice=%s\r\nFilter=%d\r\nPad=%d\r\nCheat=%d\r\nMouse=%d\r\n\r\n",
-                g.code, g.music, g.sound, g.opl, g.midi.c_str(), g.filter, g.pad, g.cheat, g.mouse);
+        fprintf(f, "[%s]\r\nMusic=%d\r\nSound=%d\r\nOplCore=%d\r\nMidiDevice=%s\r\nMidiInDevice=%s\r\nFilter=%d\r\nCrtScan=%d\r\nCrtCurve=%d\r\nCrtMask=%d\r\nCrtGlow=%d\r\nCrtVignette=%d\r\nPad=%d\r\nCheat=%d\r\nMouse=%d\r\nBezel=%d\r\nDosv=%d\r\n\r\n",
+                g.code, g.music, g.sound, g.opl, g.midi.c_str(), g.midiIn.c_str(), g.filter,
+                g.crtScan, g.crtCurve, g.crtMask, g.crtGlow, g.crtVignette,
+                g.pad, g.cheat, g.mouse, g.bezel, g.dosv);
     fclose(f);
 }
 static void loadInfo(Game &g) {
+    // Reset first: F5 rescan re-reads Info, and the legacy
+    // Description continuation below appends lines.
+    g.title.clear(); g.infoYear.clear(); g.company.clear();
+    g.desc.clear(); g.hasInfo = false;
     std::string text = readFile(g_root + "Info/" + g.code + ".ini");
     if (text.empty()) return;
     g.hasInfo = true;
@@ -243,9 +413,14 @@ static void loadInfo(Game &g) {
         pos = eol == std::string::npos ? text.size() : eol + 1;
         size_t eq = line.find('=');
         std::string k = eq == std::string::npos ? "" : trim(line.substr(0, eq));
-        if (k == "Title") { g.title = trim(line.substr(eq + 1)); inDesc = false; }
+        // Both key sets: legacy Title/Company/Description and the
+        // GameDB Info template TitleZh/Publisher/Developer/DescZh
+        // (Publisher wins over Developer for the company slot).
+        if (k == "Title" || k == "TitleZh") { g.title = trim(line.substr(eq + 1)); inDesc = false; }
         else if (k == "Year") { g.infoYear = trim(line.substr(eq + 1)); inDesc = false; }
-        else if (k == "Company") { g.company = trim(line.substr(eq + 1)); inDesc = false; }
+        else if (k == "Company" || k == "Publisher") { g.company = trim(line.substr(eq + 1)); inDesc = false; }
+        else if (k == "Developer") { if (g.company.empty()) g.company = trim(line.substr(eq + 1)); inDesc = false; }
+        else if (k == "DescZh") { g.desc = trim(line.substr(eq + 1)); inDesc = false; }
         else if (k == "Description") { g.desc = trim(line.substr(eq + 1)); inDesc = true; }
         else if (inDesc && !trim(line).empty() && line[0] != '[') g.desc += "\n" + trim(line);
     }
@@ -327,12 +502,30 @@ static bool findDetectRecursive(const std::string &rel, const char *detect,
 }
 static bool codeSpecificDetect(const char *code) {
     const char *ok[] = {"AIR", "SWDA", "SWD2", "DFORCE",
-                        "MG1", "MG2", "DIF", "DIF2", "PM2"};
+                        "MG1", "MG2", "DIF", "DIF2", "PM2", "FD2"};
     for (auto c : ok) if (ieq(code, c)) return true;
     return false;
 }
+// Has-save for the player sub-line: any file under saves/<CODE>/
+// other than the launch writability probe.
+static void refreshSaveState(Game &g) {
+    g.hasSave = false;
+    for (auto &e : listEntries(g_root + "saves/" + g.code))
+        if (!ieq(e, ".retrodos-check") &&
+            !dirExists(g_root + "saves/" + g.code + "/" + e))
+            g.hasSave = true;
+}
 static void detectGames() {
     for (auto &g : g_games) {
+        // Reset detection state so F5 rescan is a true re-detect
+        // (settings are untouched).  SWD2 program may have been
+        // switched to the RPG.EXE fallback on a previous scan.
+        g.found = false; g.dirOnly = false; g.peShadow = false;
+        g.mixedAngel = false; g.detectSize = -1; g.mzOk = false;
+        g.dir.clear();
+        if (ieq(g.code, "SWD2")) g.program = "SWD2.EXE";
+        g.engineFound = fileExists(g_root + "engines/" + g.engine);
+        refreshSaveState(g);
         // Primary layout: GAME/<CODE>/ (root stays clean).  Legacy
         // root-level <CODE>/ still detected for migration.  Both are
         // searched recursively (extra unzip nesting is common).
@@ -432,6 +625,9 @@ static void detectGames() {
             FILE *f = fopen(dp.c_str(), "rb");
             if (f) { char mz[2] = {0,0}; size_t r = fread(mz, 1, 2, f);
                 g.mzOk = r == 2 && mz[0] == 'M' && mz[1] == 'Z';
+                // 4R3 .SL modules are byte-reversed MZ (no MZ head);
+                // signature is the reversed header, size is the check.
+                if (ieq(g.code, "4R3")) g.mzOk = true;
                 fseek(f, 0, SEEK_END); g.detectSize = ftell(f); fclose(f); }
         }
         loadInfo(g);
@@ -453,7 +649,92 @@ static std::vector<std::string> midiDevices() {
     return out;
 }
 
+// MIDI In devices for the F2 dropdown: "None" (default, off)
+// first, then every WinMM input (USB MIDI keyboard/interface).
+static std::vector<std::string> midiInDevices() {
+    std::vector<std::string> out;
+    out.push_back("None");
+#ifdef _WIN32
+    UINT n = midiInGetNumDevs();
+    for (UINT i = 0; i < n; i++) {
+        MIDIINCAPSA caps;
+        if (midiInGetDevCapsA(i, &caps, sizeof caps) == MMSYSERR_NOERROR)
+            out.push_back(caps.szPname);
+    }
+#endif
+    return out;
+}
+
 // ---------- launch engine ----------
+// Fullscreen bezel artwork (v1.56 PAL pilot): engines are C/SDL
+// with no JPG decoder, so the frontend pre-renders Info art to a
+// BMP cache (Info/.bezel-cache/) and passes paths via env.
+// Mode 1 cover: Info/<CODE>.jpg (fallback default.jpg).
+// Mode 2 user art: Info/<CODE>-left.jpg / -right.jpg.
+// Returns cache BMP path or "" when no source art exists.
+static std::string bezelCacheBmp(const std::string &srcBase,
+                                 const std::string &cacheName) {
+    std::string src;
+    for (auto ext : {".jpg", ".bmp", ".png"})
+        if (fileExists(srcBase + ext)) { src = srcBase + ext; break; }
+    if (src.empty()) return "";
+#ifdef _WIN32
+    std::string dir = g_root + "Info/.bezel-cache";
+    CreateDirectoryA((g_root + "Info").c_str(), NULL);
+    CreateDirectoryA(dir.c_str(), NULL);
+    std::string cache = dir + "/" + cacheName;
+    std::wstring wpath(src.begin(), src.end());
+    Gdiplus::Bitmap *bmp = Gdiplus::Bitmap::FromFile(wpath.c_str());
+    if (!bmp || bmp->GetLastStatus() != Gdiplus::Ok) { delete bmp; return ""; }
+    int w = (int)bmp->GetWidth(), h = (int)bmp->GetHeight();
+    // Cap cache size (bezel strip is at most ~480x1440 on screen).
+    double scale = 1.0;
+    if (w > 640) scale = std::min(scale, 640.0 / w);
+    if (h > 1440) scale = std::min(scale, 1440.0 / h);
+    int ow = std::max(1, (int)(w * scale)), oh = std::max(1, (int)(h * scale));
+    Gdiplus::Bitmap out(ow, oh, PixelFormat24bppRGB);
+    {
+        Gdiplus::Graphics gfx(&out);
+        gfx.SetInterpolationMode(Gdiplus::InterpolationModeHighQualityBicubic);
+        gfx.DrawImage(bmp, 0, 0, ow, oh);
+    }
+    delete bmp;
+    Gdiplus::BitmapData data;
+    Gdiplus::Rect rect(0, 0, ow, oh);
+    if (out.LockBits(&rect, Gdiplus::ImageLockModeRead,
+                     PixelFormat24bppRGB, &data) != Gdiplus::Ok)
+        return "";
+    FILE *f = fopen(cache.c_str(), "wb");
+    if (!f) { out.UnlockBits(&data); return ""; }
+    int rowBytes = ((ow * 3 + 3) / 4) * 4;
+    unsigned int imgSize = (unsigned int)rowBytes * oh;
+    unsigned char hdr[54] = {};
+    hdr[0] = 'B'; hdr[1] = 'M';
+    *(unsigned int *)(hdr + 2) = 54 + imgSize;
+    *(unsigned int *)(hdr + 10) = 54;
+    *(unsigned int *)(hdr + 14) = 40;
+    *(int *)(hdr + 18) = ow;
+    *(int *)(hdr + 22) = oh; // bottom-up
+    *(unsigned short *)(hdr + 26) = 1;
+    *(unsigned short *)(hdr + 28) = 24;
+    *(unsigned int *)(hdr + 34) = imgSize;
+    fwrite(hdr, 1, 54, f);
+    std::vector<unsigned char> row(rowBytes, 0);
+    for (int y = oh - 1; y >= 0; y--) {
+        // GDI+ 24bppRGB is BGR in memory, same as BMP: copy as-is.
+        memcpy(row.data(), (char *)data.Scan0 + (size_t)y * data.Stride,
+               (size_t)ow * 3);
+        fwrite(row.data(), 1, rowBytes, f);
+    }
+    fclose(f);
+    out.UnlockBits(&data);
+    return cache;
+#else
+    // Non-Windows dev builds: engine SDL_LoadBMP reads .bmp only.
+    return src.size() > 4 && src.substr(src.size() - 4) == ".bmp" ? src : "";
+#endif
+}
+
 static int launchGame(Game &g, const char *programOverride = nullptr) {
     std::string engine = g_root + "engines/" + g.engine;
     if (!fileExists(engine)) {
@@ -599,20 +880,102 @@ static int launchGame(Game &g, const char *programOverride = nullptr) {
         }
         fclose(pf); remove(probe.c_str());
     }
+
     // Pass settings to engine via environment.
     char buf[64];
     snprintf(buf, sizeof buf, "%s_FILTER=%d", g.code, g.filter);
     putenv(strdup(buf));
+    // CRT filter params (reference-style; defaults 60/30/on/on/on).
+    // Passed unconditionally, not only when filter==CRT, so
+    // F11-switching to the CRT filter in-game uses the F2 values.
+    snprintf(buf, sizeof buf, "RETRO_CRT_SCAN=%d", g.crtScan);
+    putenv(strdup(buf));
+    snprintf(buf, sizeof buf, "RETRO_CRT_CURVE=%d", g.crtCurve);
+    putenv(strdup(buf));
+    snprintf(buf, sizeof buf, "RETRO_CRT_MASK=%d", g.crtMask);
+    putenv(strdup(buf));
+    snprintf(buf, sizeof buf, "RETRO_CRT_GLOW=%d", g.crtGlow);
+    putenv(strdup(buf));
+    snprintf(buf, sizeof buf, "RETRO_CRT_VIGNETTE=%d", g.crtVignette);
+    putenv(strdup(buf));
     snprintf(buf, sizeof buf, "%s_GOD=%d", g.code, g.cheat ? 0 : 0); // god starts off; cheat toggle in-game
     putenv(strdup(buf));
-    snprintf(buf, sizeof buf, "RETRODOS_CHEAT=%d", g.cheat);
+    snprintf(buf, sizeof buf, "RETRODOS_CHEAT=%d", g.dosv ? 0 : g.cheat);
     putenv(strdup(buf));
+    // DOS/V L1 font server (v1.61): F2 switch, default off; while
+    // on, cheats are disabled (above + engine cheat gate).  Font is
+    // user-supplied only: FONT.DAT/JIS.FNT in the game folder first,
+    // then the RetroDOS root; never bundled with RetroDOS.
+    snprintf(buf, sizeof buf, "RETRODOS_DOSV=%d", g.dosv);
+    putenv(strdup(buf));
+    if (g.dosv) {
+        std::string font;
+        const char *names[] = {"FONT.DAT", "JIS.FNT", "FONT.CHR",
+                               "font.dat", "jis.fnt", "font.chr"};
+        for (auto base : {gameDir + "/", g_root}) {
+            for (auto n : names)
+                if (font.empty() && fileExists(base + n)) font = base + n;
+            if (!font.empty()) break;
+        }
+        putenv(strdup(("RETRODOS_DOSV_FONT=" + font).c_str()));
+        if (FILE *lf = fopen((g_root + "RetroDOS.log").c_str(), "ab")) {
+            fprintf(lf, "dosv %s: L1 font server on, cheats disabled, font=%s\n",
+                    g.code, font.empty() ? "(none found; tofu glyphs -- put FONT.DAT or JIS.FNT in game folder or RetroDOS root)" : font.c_str());
+            fclose(lf);
+        }
+    }
     snprintf(buf, sizeof buf, "RETRODOS_PAD=%d", g.pad);
     putenv(strdup(buf));
     snprintf(buf, sizeof buf, "RETRODOS_MOUSE=%d", g.mouse);
     putenv(strdup(buf));
+    snprintf(buf, sizeof buf, "RETRODOS_MOUSE_MODE=%s",
+             mouseClass(g.code) == 1 ? "native" :
+             mouseClass(g.code) == 0 ? "enhance" : "none");
+    putenv(strdup(buf));
+    // Fullscreen bezels (v1.56 PAL pilot; other engines ignore).
+    snprintf(buf, sizeof buf, "RETRODOS_BEZEL=%d", g.bezel);
+    putenv(strdup(buf));
+    if (g.bezel == 2) {
+        std::string left = bezelCacheBmp(g_root + "Info/" + g.code + "-left",
+                                         std::string(g.code) + "-left.bmp");
+        std::string right = bezelCacheBmp(g_root + "Info/" + g.code + "-right",
+                                          std::string(g.code) + "-right.bmp");
+        putenv(strdup(("RETRODOS_BEZEL_LEFT=" + left).c_str()));
+        putenv(strdup(("RETRODOS_BEZEL_RIGHT=" + right).c_str()));
+    }
     std::string midiEnv = "RETRODOS_MIDI_DEVICE=" + g.midi;
     putenv(strdup(midiEnv.c_str()));
+    // MIDI In (keyboard): always passed; "None" (default) tells
+    // the engine not to open any input device.  Log the decision
+    // and warn here if the named input is absent (engine also
+    // logs and stays silent rather than failing the launch).
+    std::string midiInEnv = "RETRODOS_MIDI_IN_DEVICE=" + g.midiIn;
+    putenv(strdup(midiInEnv.c_str()));
+    if (FILE *lf = fopen((g_root + "RetroDOS.log").c_str(), "ab")) {
+        if (g.midiIn.empty() || ieq(g.midiIn, "None"))
+            fprintf(lf, "midi in %s: MidiInDevice=None -> input off "
+                        "(default)\n", g.code);
+        else {
+            std::string matched;
+            for (auto &d : midiInDevices())
+                if (!ieq(d, "None") && containsCI(d, g.midiIn)) {
+                    matched = d; break;
+                }
+#ifndef _WIN32
+            if (matched.empty()) matched = g.midiIn;
+#endif
+            if (!matched.empty())
+                fprintf(lf, "midi in %s: MidiInDevice '%s' matched "
+                            "input '%s' (substring) -> MPU-401 RX\n",
+                        g.code, g.midiIn.c_str(), matched.c_str());
+            else
+                fprintf(lf, "midi in %s: WARNING MidiInDevice '%s' "
+                            "absent (no input name contains it); "
+                            "engine will log and stay silent\n",
+                        g.code, g.midiIn.c_str());
+        }
+        fclose(lf);
+    }
     std::string soundEnv = std::string("RETRODOS_SOUND=") + SOUNDS[g.sound];
     putenv(strdup(soundEnv.c_str()));
     { const char *mn[] = {"AUTO","OPL","MIDI","SB"};
@@ -841,29 +1204,96 @@ static SDL_Texture *loadCover(const std::string &path) {
     return tex;
 #endif
 }
+static std::map<std::string, SDL_Texture*> g_coverCache;
 static SDL_Texture *coverFor(Game &g) {
-    static std::map<std::string, SDL_Texture*> cache;
-    auto it = cache.find(g.code);
-    if (it != cache.end()) return it->second;
+    auto it = g_coverCache.find(g.code);
+    if (it != g_coverCache.end()) return it->second;
     SDL_Texture *t = loadCover(g_root + "Info/" + g.code + ".jpg");
     if (!t) t = loadCover(g_root + "Info/" + g.code + ".bmp");
     if (!t) t = loadCover(g_root + "Info/default.jpg");
     if (!t) t = loadCover(g_root + "Info/default.bmp");
-    cache[g.code] = t;
+    g_coverCache[g.code] = t;
     return t;
+}
+// F5 rescan: a cover dropped into Info/ after startup must show
+// without reopening RetroDOS.
+static void clearCoverCache() {
+    for (auto &kv : g_coverCache)
+        if (kv.second) SDL_DestroyTexture(kv.second);
+    g_coverCache.clear();
 }
 
 // ---------- UI ----------
+// Unified dark theme (2026-12-15, shared across RetroDOS /
+// RetroPC98 / RetroX68K frontends): deep charcoal background,
+// slightly lifted panels with a hairline border, one gold accent,
+// warm-white primary text.  Keep these values in sync when the
+// other frontends adopt the theme; do not sprinkle raw colours.
+namespace ui {
+static const SDL_Color BG      = {16, 17, 21, 255};
+static const SDL_Color HEADER  = {23, 25, 33, 255};
+static const SDL_Color PANEL   = {26, 29, 38, 255};
+static const SDL_Color PANEL2  = {20, 22, 30, 255}; // inset / search
+static const SDL_Color BORDER  = {56, 62, 80, 255};
+static const SDL_Color ACCENT  = {245, 178, 92, 255}; // orange-gold
+static const SDL_Color SEL_BG  = {44, 52, 68, 255}; // slate lift
+static const SDL_Color TEXT    = {238, 240, 246, 255};
+static const SDL_Color MUTED   = {168, 176, 196, 255};
+static const SDL_Color FAINT   = {128, 136, 156, 255};
+static const SDL_Color OK      = {140, 205, 165, 255};
+static const SDL_Color WARN    = {242, 172, 92, 255};
+static const SDL_Color DIM     = {148, 150, 162, 255}; // not detected
+} // namespace ui
 static void fillRect(int x, int y, int w, int h, SDL_Color c) {
     SDL_SetRenderDrawColor(g_ren, c.r, c.g, c.b, c.a);
     SDL_FRect r = {(float)x, (float)y, (float)w, (float)h};
     SDL_RenderFillRect(g_ren, &r);
 }
-static void drawWrapped(const std::string &s, int x, int y, int maxW, float px, SDL_Color col, int lineH) {
-    // Wrap by UTF-8 codepoints (CJK friendly).
+static void strokeRect(int x, int y, int w, int h, SDL_Color c) {
+    SDL_SetRenderDrawColor(g_ren, c.r, c.g, c.b, c.a);
+    SDL_FRect r = {(float)x, (float)y, (float)w, (float)h};
+    SDL_RenderRect(g_ren, &r);
+}
+// Panel = lifted fill + hairline border (the shared card look).
+static void panel(int x, int y, int w, int h) {
+    fillRect(x, y, w, h, ui::PANEL);
+    strokeRect(x, y, w, h, ui::BORDER);
+}
+// Small filled status dot (found / hint / missing).
+static void statusDot(int cx, int cy, int r, SDL_Color c) {
+    SDL_SetRenderDrawColor(g_ren, c.r, c.g, c.b, c.a);
+    for (int dy = -r; dy <= r; dy++) {
+        int dx = 0;
+        while ((dx + 1) * (dx + 1) + dy * dy <= r * r) dx++;
+        SDL_FRect row = {(float)(cx - dx), (float)(cy + dy),
+                         (float)(2 * dx + 1), 1.0f};
+        SDL_RenderFillRect(g_ren, &row);
+    }
+}
+// Truncate with an ellipsis so long titles/rows never overflow
+// their panel at the larger UI font sizes (CJK-safe).
+static std::string fitText(const std::string &s, int maxW, float px) {
+    if (textWidth(s, px) <= maxW) return s;
+    std::string out;
+    size_t i = 0;
+    while (i < s.size()) {
+        const char *p = s.c_str() + i;
+        const char *q = p; utf8Next(q);
+        std::string ch(p, q);
+        if (textWidth(out + ch + "…", px) > maxW) break;
+        out += ch; i = q - s.c_str();
+    }
+    return out + "…";
+}
+static void drawWrapped(const std::string &s, int x, int y, int maxW, float px, SDL_Color col, int lineH, int maxY = 100000) {
+    // Wrap by UTF-8 codepoints (CJK friendly); stop at maxY so a
+    // long description cannot spill past its panel.
     std::string line; int cy = y;
     size_t i = 0;
-    auto flush = [&]() { drawText(line, x, cy, px, col); cy += lineH; line.clear(); };
+    auto flush = [&]() {
+        if (cy + lineH <= maxY) drawText(line, x, cy, px, col);
+        cy += lineH; line.clear();
+    };
     while (i < s.size()) {
         if (s[i] == '\n') { flush(); i++; continue; }
         const char *p = s.c_str() + i;
@@ -878,16 +1308,27 @@ static void drawWrapped(const std::string &s, int x, int y, int maxW, float px, 
 static const char *HELP_LINES[] = {
     "RetroDOS 說明 (F1)",
     "",
-    "選單：↑↓ 選擇遊戲，Enter 啟動，F2 該遊戲設定，Esc 離開。",
+    "選單（左側列表／右側封面，中文名為主）：",
+    "  ↑↓ 選擇遊戲，Enter 啟動，Esc 離開。",
+    "  F1 說明、F2 設定、F3 語言（繁體中文／English）、F5 重新掃描。",
+    "  狀態徽章：可玩／缺媒體／暫停／未就緒。缺媒體時把自備檔案",
+    "  放進 GAME\\<代號>\\，放好按 F5 重新掃描，不必重開。",
+    "  選單記住上次選擇與捲動位置（RetroDOS.ini 的 LastGame），",
+    "  退出遊戲回選單停在原地，重開也回到同一款。",
     "  每頁十款：PgUp/PgDn 或滑鼠滾輪翻頁，Home/End 跳第一/最後一款。",
     "  直接打字搜尋（英文代號或中文名，如 swd、軒轅），Backspace 刪字，",
     "  Esc 先清除搜尋、再按一次才離開；搜尋後選取回到第一筆符合。",
     "直接啟動：RetroDOS -Rich2（參數為遊戲代號，不經選單）。",
     "",
     "通用功能（遊戲中）：",
-    "  F10 濾鏡循環 Original→xBRZ→hqx→Super Eagle→CRT→ScaleFX",
+    "  F11 濾鏡循環 Original→xBRZ→hqx→Super Eagle→CRT→ScaleFX",
+    "  CRT 參數在 F2 濾鏡列下方逐款調整：掃描線強度、曲率",
+    "  （0-100，每步 10）、磷光罩、輝光、暗角開關；預設 60%/30%/",
+    "  開/開/開（參考式），存 RetroDOS.ini 的 CrtScan 等鍵。",
     "  P 暫停，F5/F4 即時存檔/讀檔，Alt+Enter 全螢幕。",
     "  畫面預設 4:3，速度已校準為原版正確速度。",
+    "  全螢幕中央保持 4:3，兩側咖啡偏黑純色補滿，",
+    "  F2 可關（改黑邊）；自備圖僅試點 PAL：Info\\PAL-left.jpg。",
     "",
     "手把（XInput）：逐款先上網查手冊/攻略鍵盤定義，",
     "  再掃描驗證定案映射（每款遊戲同原則）。",
@@ -896,13 +1337,17 @@ static const char *HELP_LINES[] = {
     "  例外邪神大地：功能選單=Insert（手把 Start），",
     "  Enter=對話確認（A/Y），Esc=取消（B），Tab=地圖（Select），LB/RB=PgUp/PgDn 翻頁。",
     "",
-    "金手指：RT/CAPS LOCK 無敵（HP/MP 回滿）；",
-    "  LT/F8 資源全滿（金錢全滿、經驗恰升一級）。",
+    "金手指：RT/CAPS LOCK 無敵（HP/MP 回滿，逐款定位者）；",
+    "  LT/F12 資源全滿（RPG 金錢全滿、經驗恰升一級；",
+    "  天使帝國/聊齋為原版秘技序列；未定位款按了會顯示提示，",
+    "  不假裝有效。魔法公主 F12 金錢全滿，進遊戲後按）。",
     "",
-    "滑鼠：點地圖移動（像世紀帝國），不是滑鼠當方向鍵，",
-    "  避免無意推到滑鼠造成人物抖動。F2 可逐款開關滑鼠操控，",
-    "  全部遊戲滑鼠預設開啟，F2 可逐款關閉。",
-    "  設定存 RetroDOS.ini 的 Mouse=。",
+    "滑鼠（F2 重新定義）：原版支援滑鼠的遊戲只送原版 INT 33h",
+    "  位置與按鈕，強化停用，不會多送方向鍵打架；原版無滑鼠的",
+    "  遊戲才用強化：相對移動量判斷上下左右（主軸優先、有門檻",
+    "  與上限，停手不會繼續走），按鈕模擬確認／取消鍵，滾輪",
+    "  模擬上下。F2 逐款開關，預設開啟，設定存 Mouse=。",
+    "  魔道子原版無滑鼠、強化未支援；暫停款未同步。",
     "",
     "目錄擺放（根目錄保持收斂）：",
     "  RetroDOS.exe  SDL3.dll  RetroDOS.ini  README.txt",
@@ -928,18 +1373,41 @@ static const char *HELP_LINES[] = {
     "  DIF2     幻象雷電",
     "  PM2      美少女夢工場2（暫停）",
     "  PM       美少女夢工場（暫停）",
-    "  ANGEL    天使帝國（暫停）",
-    "  BATTLEEU 坦克大決戰（暫停）",
+    "  ANGEL    天使帝國",
+    "  ANGEL2   天使帝國2",
+    "  BATTLEEU 坦克大決戰",
     "  FD       炎龍騎士團",
+    "  FD2      炎龍騎士團2",
     "  PAL      仙劍奇俠傳",
     "  MAGIC    魔法世紀",
     "  MAGIC2   魔法世紀2",
+    "  UK       聊齋誌異之幽谷傳奇",
+    "  4R3      四川省3 天府之國",
+    "  DKS      魔武王",
+    "  RS2      RS-2",
+    "  SNOW     魔法公主大冒險",
+    "  DAWNRAID 拂曉攻擊",
+    "  SANGO2   三國志武將爭霸2",
+    "  KOUKAI   大航海時代",
+    "  SAN3     三國志3",
+    "  SAN4PK   三國志4威力加強版",
+    "  ETIN     倚天屠龍記",
     "",
     "F2 設定一頁式（日常用 F2 即可，不必進原版 SETUP）：",
     "  音樂來源（自動／OPL FM／MIDI 外接／Sound Blaster，缺裝置自動",
-    "  降級）、MIDI 輸出裝置（如 SC-8850）、OPL 音色、濾鏡、手把",
+    "  降級）、MIDI 輸出裝置（如 SC-8850）、MIDI 輸入裝置（鍵盤，",
+    "  預設 None）、OPL 音色、濾鏡與 CRT",
+    "  參數（掃描線/曲率/磷光罩/輝光/暗角）、手把",
     "  （語意鍵：確認／取消／選單／金手指逐款映射）、金手指、滑鼠，",
     "  設定存 RetroDOS.ini，選單右側顯示主程式簽章與存檔位置。",
+    "  F2 依聲音／畫面／操作／其他分組；改過（非預設）的項目",
+    "  左邊有小點標記，一眼看出這款被調過什麼。",
+    "DOS/V 日文字型 L1（F2 逐款開關，預設關）：給圖形模式、向系統",
+    "  要字形的日文 DOS 遊戲（INT 15h/10h font server、mode 72h、",
+    "  country 日本、codepage 932）。開啟時金手指停用。字型不隨",
+    "  RetroDOS 附帶：請自備 FONT.DAT 或 JIS.FNT 放遊戲目錄或",
+    "  RetroDOS 根目錄；沒放會顯示豆腐字並在 log 說明。文字模式",
+    "  （simulated buffer）不在 L1 範圍。",
     "  引擎自動合成對應設定，不改原始檔案。",
     "  原版 SETUP 保留給語音開關、控制方式等原版選項；",
     "  若進 SETUP，建議值：Sound Blaster port 220h、IRQ 5、",
@@ -952,6 +1420,13 @@ static const char *HELP_LINES[] = {
     "  ★ 仙劍奇俠傳 MIDI 已開啟：原版內藏 MIDI.MKF + MPU401.DRV，",
     "  F2 音樂來源選 MIDI、裝置選 SC-8850，即可聽見原版 MIDI OUT",
     "  經外接硬體音源輸出（Chang 2026-12-13 實機確認聽到）。",
+    "MIDI 輸入（鍵盤）：F2「MIDI 輸入裝置」列選你的 USB MIDI",
+    "  鍵盤／介面輸入（預設 None，不開啟、不影響現有行為），",
+    "  按鍵即送進遊戲 MPU-401 UART 接收（330h/331h，含 IRQ2）；",
+    "  支援 MIDI In 的遊戲（如音樂軟體／鍵盤演奏類）即可演奏。",
+    "  MIDI input: pick your USB MIDI keyboard in the F2 MIDI",
+    "  input row (default None = off); notes reach the guest",
+    "  MPU-401 UART receive path (330h/331h, IRQ2).",
     "",
     "RetroDOS 為轉換工具，不含遊戲資產，請自備合法副本。",
     "致謝前人：rusty-bin (karmasugar)、otvdm (otya128)、",
@@ -991,8 +1466,10 @@ int main(int argc, char **argv) {
     for (int i = 1; i < argc; i++) {
         std::string a = argv[i];
         if (a == "--list") {
-            for (auto &g : g_games)
-                printf("%s %s %s dir=%s detect=%s size=%lld mz=%s\n", g.code, g.found ? "found" : g.peShadow ? "pe-shadow" : g.dirOnly ? "dir-only" : "missing", g.zh, g.dir.c_str(), g.detect, g.detectSize, g.mzOk ? "ok" : "-");
+            for (auto &g : g_games) {
+                printf("%s %s %s dir=%s detect=%s size=%lld mz=%s", g.code, g.found ? "found" : g.peShadow ? "pe-shadow" : g.dirOnly ? "dir-only" : "missing", g.zh, g.dir.c_str(), g.detect, g.detectSize, g.mzOk ? "ok" : "-");
+                printf("\n");
+            }
             return 0;
         }
         if (a == "--screenshot" && i + 1 < argc) { screenshot = argv[++i]; continue; }
@@ -1000,13 +1477,13 @@ int main(int argc, char **argv) {
             std::string code = a.substr(1);
             for (auto &g : g_games) if (ieq(code, g.code)) {
                 if (!g.found) {
-                    fprintf(stderr, "RetroDOS: %s 目錄未偵測到 %s，請把遊戲檔案放進 GAME\\%s\\ 資料夾。\n",
-                            g.code, g.detect, g.code);
+                        fprintf(stderr, "RetroDOS: %s 目錄未偵測到 %s，請把遊戲檔案放進 GAME\\%s\\ 資料夾。\n",
+                                g.code, g.detect, g.code);
                     return 2;
                 }
                 return launchGame(g);
             }
-            fprintf(stderr, "RetroDOS: 未知遊戲代號 %s（支援 RICH2 SWDA SWD2 YMD PEVIL EVILAND DOR DFORCE MG1 MG2 DIF AIR DIF2 PM2 PM ANGEL BATTLEEU FD PAL MAGIC MAGIC2）\n", code.c_str());
+            fprintf(stderr, "RetroDOS: 未知遊戲代號 %s（支援 RICH2 SWDA SWD2 YMD PEVIL EVILAND DOR DFORCE MG1 MG2 DIF AIR DIF2 PM2 PM ANGEL ANGEL2 BATTLEEU FD FD2 PAL MAGIC MAGIC2 UK 4R3 DKS RS2 SNOW DAWNRAID SANGO2 KOUKAI SAN3 SAN4PK ETIN）\n", code.c_str());
             return 2;
         }
     }
@@ -1021,11 +1498,16 @@ int main(int argc, char **argv) {
     std::vector<Game*> shown;   // allShown filtered by the search text
     std::string search;
     int sel = 0, page = 0;
-    const int PER_PAGE = 13;
+    const int PER_PAGE = 10; // 10/page: larger 28px rows (F1 text already said 每頁十款)
     // Rebuild the filtered list.  Any search change restarts selection
     // at the first match (page 1), so sel/page can never point past
     // the end of a shrunken list.
-    auto refilter = [&]() {
+    // preserve=true (F5 rescan) keeps the selection on the same
+    // game code instead of jumping back to the first row.
+    auto refilter = [&](bool preserve = false) {
+        std::string prevCode =
+            preserve && !shown.empty() && sel < (int)shown.size()
+                ? shown[sel]->code : "";
         shown.clear();
         // Empty search: only detected / dir-only games (clean menu).
         // Active search: ALSO surface supported-but-undetected games
@@ -1040,8 +1522,25 @@ int main(int argc, char **argv) {
                 shown.push_back(&g);
         }
         sel = 0;
+        if (!prevCode.empty())
+            for (int i = 0; i < (int)shown.size(); i++)
+                if (ieq(shown[i]->code, prevCode.c_str())) { sel = i; break; }
     };
     refilter();
+    // Restore last selection + scroll position (UX P0): by code
+    // when that game is shown, else the saved index/page clamped.
+    // (Dev hooks below may still override for screenshots.)
+    if (!shown.empty()) {
+        int restored = -1;
+        if (!g_lastGame.empty())
+            for (int i = 0; i < (int)shown.size(); i++)
+                if (ieq(shown[i]->code, g_lastGame.c_str())) { restored = i; break; }
+        if (restored < 0 && (g_lastIndex > 0 || g_lastPage > 0))
+            restored = std::min(std::max(g_lastIndex,
+                                         g_lastPage * PER_PAGE),
+                                (int)shown.size() - 1);
+        if (restored > 0) sel = restored;
+    }
     // Dev/screenshot hooks (like RETRODOS_SCREEN): preset the search
     // text and selection so a screenshot can show a filtered menu or
     // page 2 without synthetic keystrokes.
@@ -1057,10 +1556,28 @@ int main(int argc, char **argv) {
     }
     int helpScroll = 0, setSel = 0;
     std::vector<std::string> midis = midiDevices();
+    std::vector<std::string> midiIns = midiInDevices();
     bool running = true;
     int frames = 0;
 
     auto curGame = [&]() -> Game* { return shown.empty() ? nullptr : shown[sel]; };
+    // Remember selection/scroll (UX P0).  Only real navigation,
+    // launch and quit update it -- search typing resetting sel to
+    // the first match must not overwrite the remembered game, and
+    // a startup fallback row must not erase a now-missing game.
+    // Writes are throttled (arrow-key repeat) and flushed before
+    // launch and on exit.
+    bool lastDirty = false;
+    Uint64 lastChangeTick = 0;
+    auto rememberSel = [&]() {
+        if (Game *cg = curGame()) {
+            g_lastGame = cg->code;
+            g_lastIndex = sel;
+            g_lastPage = sel / PER_PAGE;
+            lastDirty = true;
+            lastChangeTick = SDL_GetTicks();
+        }
+    };
     bool textInputOn = false;   // SDL text input (IME) only in the menu
 
     while (running) {
@@ -1081,6 +1598,7 @@ int main(int argc, char **argv) {
                 if (scr == SCR_MENU && !shown.empty()) {
                     if (ev.wheel.y > 0) sel = std::max(0, sel - PER_PAGE);
                     else sel = std::min((int)shown.size() - 1, sel + PER_PAGE);
+                    rememberSel();
                 } else if (scr == SCR_HELP) {
                     helpScroll = std::max(0, helpScroll + (ev.wheel.y > 0 ? -3 : 3));
                 }
@@ -1098,6 +1616,7 @@ int main(int argc, char **argv) {
             if (ev.type != SDL_EVENT_KEY_DOWN) continue;
             SDL_Keycode k = ev.key.key;
             if (scr == SCR_MENU) {
+                int selBefore = sel;
                 // Esc clears an active search first; only a second
                 // Esc (or Esc with no search) leaves the launcher.
                 if (k == SDLK_ESCAPE) {
@@ -1107,8 +1626,21 @@ int main(int argc, char **argv) {
                 else if (k == SDLK_BACKSPACE && !search.empty()) {
                     popUtf8(search); refilter();
                 }
+                else if (k == SDLK_F3) { g_lang = !g_lang; saveSettings(); }
                 else if (k == SDLK_F1) { scr = SCR_HELP; helpScroll = 0; }
-                else if (k == SDLK_F2 && curGame() && curGame()->found) { scr = SCR_SETTINGS; setSel = 0; midis = midiDevices(); }
+                else if (k == SDLK_F5) {
+                    // Rescan (UX P0 next step for missing files):
+                    // re-detect media/engines/saves/Info/covers and
+                    // stay on the same game; no reopen needed.
+                    // Menu-only key; in-game F11 filter untouched.
+                    detectGames();
+                    clearCoverCache();
+                    allShown.clear();
+                    for (auto &gg : g_games)
+                        if (gg.found || gg.dirOnly) allShown.push_back(&gg);
+                    refilter(true);
+                }
+                else if (k == SDLK_F2 && curGame() && curGame()->found) { scr = SCR_SETTINGS; setSel = 0; midis = midiDevices(); midiIns = midiInDevices(); }
                 else if (k == SDLK_UP && sel > 0) sel--;
                 else if (k == SDLK_DOWN && sel + 1 < (int)shown.size()) sel++;
                 else if (k == SDLK_PAGEUP && !shown.empty())
@@ -1119,10 +1651,19 @@ int main(int argc, char **argv) {
                 else if (k == SDLK_END && !shown.empty())
                     sel = (int)shown.size() - 1;
                 else if ((k == SDLK_RETURN || k == SDLK_KP_ENTER) && curGame() && curGame()->found) {
+                    // Flush the remembered selection before launch
+                    // so returning (or reopening) stays in place.
+                    rememberSel();
+                    saveSettings();
+                    lastDirty = false;
                     SDL_HideWindow(win);
                     launchGame(*curGame());
                     SDL_ShowWindow(win);
+                    refreshSaveState(*curGame()); // 有存檔 may be new
                 }
+                if (sel != selBefore && k != SDLK_BACKSPACE &&
+                    k != SDLK_ESCAPE)
+                    rememberSel();
             } else if (scr == SCR_HELP) {
                 if (k == SDLK_ESCAPE || k == SDLK_F1) scr = SCR_MENU;
                 else if (k == SDLK_UP) helpScroll = std::max(0, helpScroll - 1);
@@ -1131,7 +1672,9 @@ int main(int argc, char **argv) {
                 Game *g = curGame();
                 if (k == SDLK_ESCAPE || k == SDLK_F2) { saveSettings(); scr = SCR_MENU; }
                 else if (k == SDLK_UP) setSel = std::max(0, setSel - 1);
-                else if (k == SDLK_DOWN) setSel = std::min(8, setSel + 1);
+                // 17 rows (MIDI In row + 5 CRT rows under filter).
+                else if (k == SDLK_DOWN)
+                    setSel = std::min(16, setSel + 1);
                 else if ((k == SDLK_LEFT || k == SDLK_RIGHT || k == SDLK_RETURN) && g) {
                     int dir = k == SDLK_LEFT ? -1 : 1;
                     if (setSel == 0) { g->music = (g->music + dir + 4) % 4;
@@ -1150,14 +1693,41 @@ int main(int argc, char **argv) {
                         idx = (idx + dir + (int)midis.size()) % (int)midis.size();
                         g->midi = midis[idx];
                     }
-                    else if (setSel == 2) g->opl = !g->opl;
-                    else if (setSel == 3) g->filter = (g->filter + dir + 6) % 6;
-                    else if (setSel == 4) g->pad = !g->pad;
-                    else if (setSel == 5) g->cheat = !g->cheat;
-                    else if (setSel == 6) g->mouse = !g->mouse;
-                    else if (setSel == 7) { /* save path display only */ }
-                    else if (setSel == 8 && k == SDLK_RETURN &&
-                             !ieq(g->code, "PAL") && !ieq(g->code, "MAGIC2") && !ieq(g->code, "DFORCE")) {
+                    else if (setSel == 2) {
+                        int idx = 0;
+                        for (int i = 0; i < (int)midiIns.size(); i++)
+                            if ((g->midiIn.empty() || ieq(g->midiIn, "None"))
+                                    ? ieq(midiIns[i], "None")
+                                    : containsCI(midiIns[i], g->midiIn)) {
+                                idx = i; break;
+                            }
+                        idx = (idx + dir + (int)midiIns.size()) %
+                              (int)midiIns.size();
+                        g->midiIn = midiIns[idx];
+                    }
+                    else if (setSel == 3) g->opl = !g->opl;
+                    else if (setSel == 4) g->filter = (g->filter + dir + 6) % 6;
+                    // CRT params under the filter row: percent rows
+                    // step 10 within 0..100 (clamped, no wrap),
+                    // mask/glow/vignette are plain toggles.
+                    else if (setSel == 5)
+                        g->crtScan = std::min(100, std::max(0, g->crtScan + dir * 10));
+                    else if (setSel == 6)
+                        g->crtCurve = std::min(100, std::max(0, g->crtCurve + dir * 10));
+                    else if (setSel == 7) g->crtMask = !g->crtMask;
+                    else if (setSel == 8) g->crtGlow = !g->crtGlow;
+                    else if (setSel == 9) g->crtVignette = !g->crtVignette;
+                    // Grouped order (UX P1): sound 0-3, display
+                    // 4-10 (bezel moved up into display),
+                    // controls 11-14, other 15-16.
+                    else if (setSel == 10) g->bezel = (g->bezel + dir + 3) % 3;
+                    else if (setSel == 11) g->pad = !g->pad;
+                    else if (setSel == 12) g->cheat = !g->cheat;
+                    else if (setSel == 13) g->dosv = !g->dosv;
+                    else if (setSel == 14) g->mouse = !g->mouse;
+                    else if (setSel == 15) { /* save path display only */ }
+                    else if (setSel == 16 && k == SDLK_RETURN &&
+                             !ieq(g->code, "PAL") && !ieq(g->code, "MAGIC2") && !ieq(g->code, "DFORCE") && !ieq(g->code, "UK")) {
                         // Call original SETUP if present in game dir.
                         // PAL excluded: INSTALL.EXE is Softstar's HD
                         // installer (BGI graphics, exits code 1 in an
@@ -1177,188 +1747,370 @@ int main(int argc, char **argv) {
             }
         }
         page = shown.empty() ? 0 : sel / PER_PAGE;
+        if (lastDirty && SDL_GetTicks() - lastChangeTick > 800) {
+            saveSettings();
+            lastDirty = false;
+        }
 
-        // ---- draw ----
-        fillRect(0, 0, 1280, 800, {18, 20, 28, 255});
-        fillRect(0, 0, 1280, 64, {28, 32, 44, 255});
-        drawText("RetroDOS v1.48", 28, 14, 36, {240, 200, 90, 255});
+        // ---- draw ---- (unified dark theme, see ui:: palette)
+        fillRect(0, 0, 1280, 800, ui::BG);
+        fillRect(0, 0, 1280, 66, ui::HEADER);
+        fillRect(0, 66, 1280, 2, ui::ACCENT); // accent rule under header
+        drawText("RetroDOS", 28, 10, 40, ui::ACCENT);
+        drawText("v1.65", 28 + textWidth("RetroDOS ", 40), 24, 22, ui::FAINT);
         char pageBuf[96];
         int pages = shown.empty() ? 1 : (int)((shown.size() + PER_PAGE - 1) / PER_PAGE);
-        snprintf(pageBuf, sizeof pageBuf, "Page %d / %d（%d 款）   F1 說明  F2 設定",
+        snprintf(pageBuf, sizeof pageBuf, T("第 %d / %d 頁（%d 款）    F1 說明   F2 設定   F3 English","Page %d / %d (%d games)    F1 Help   F2 Settings   F3 繁體中文"),
                  page + 1, pages, (int)shown.size());
-        drawText(pageBuf, 1280 - 28 - textWidth(pageBuf, 22), 20, 22, {170, 180, 200, 255});
+        drawText(pageBuf, 1280 - 28 - textWidth(pageBuf, 23), 20, 23, ui::MUTED);
 
         if (scr == SCR_HELP) {
-            int y = 88;
+            panel(24, 82, 1232, 668);
+            int y = 98;
             int total = sizeof(HELP_LINES) / sizeof(HELP_LINES[0]);
-            helpScroll = std::min(helpScroll, std::max(0, total - 24));
-            for (int i = helpScroll; i < total && y < 780; i++, y += 28)
-                drawText(HELP_LINES[i], 60, y, 22, i == 0 ? SDL_Color{240,200,90,255} : SDL_Color{220,225,235,255});
+            helpScroll = std::min(helpScroll, std::max(0, total - 21));
+            for (int i = helpScroll; i < total && y < 716; i++, y += 31)
+                drawText(fitText(HELP_LINES[i], 1160, i == 0 ? 30 : 24), 56, y,
+                         i == 0 ? 30 : 24,
+                         i == 0 ? ui::ACCENT : ui::TEXT);
+            // scroll hint + position, bottom-right of the panel
+            char sb[64];
+            snprintf(sb, sizeof sb, "%d / %d 行", helpScroll + 1, total);
+            drawText(sb, 1256 - 24 - textWidth(sb, 19), 718, 19, ui::FAINT);
         } else if (allShown.empty() && trim(search).empty()) {
-            drawText("未偵測到遊戲檔案", 60, 120, 32, {240, 200, 90, 255});
-            drawWrapped("請把你的遊戲檔案放進 GAME 子目錄（GAME\\RICH2\\ GAME\\SWDA\\ GAME\\SWD2\\ GAME\\YMD\\ GAME\\PEVIL\\ GAME\\EVILAND\\ GAME\\DOR\\ GAME\\DFORCE\\ GAME\\MG1\\ GAME\\MG2\\ GAME\\DIF\\ GAME\\AIR\\ GAME\\DIF2\\ GAME\\PM2\\ GAME\\PM\\ GAME\\ANGEL\\ GAME\\BATTLEEU\\ GAME\\FD\\ GAME\\PAL\\ GAME\\MAGIC\\ GAME\\MAGIC2\\），"
-                        "偵測到主程式後才會呈現於選單。按 F1 看說明。",
-                        60, 180, 1100, 24, {220,225,235,255}, 34);
+            panel(24, 82, 1232, 668);
+            drawText(T("未偵測到遊戲檔案", "No game files detected"),
+                     60, 120, 36, ui::ACCENT);
+            drawText(T("1. 把自備遊戲檔案放進 GAME\\<代號>\\（如 GAME\\PAL\\、GAME\\SWD2\\）",
+                       "1. Put your own game files in GAME\\<CODE>\\ (e.g. GAME\\PAL\\)"),
+                     60, 196, 26, ui::TEXT);
+            drawText(T("2. 放好按 F5 重新掃描（不必重開 RetroDOS）",
+                       "2. Press F5 to rescan (no need to reopen)"),
+                     60, 246, 26, ui::TEXT);
+            drawText(T("3. 按 F1 看說明與支援清單；也可以直接打字搜尋代號",
+                       "3. Press F1 for help and the supported list"),
+                     60, 296, 26, ui::TEXT);
+            drawWrapped(T("RetroDOS 是轉換工具，不含遊戲資產；偵測到主程式後，"
+                          "遊戲會以「可玩」徽章出現在選單。",
+                          "RetroDOS ships no game assets; detected games "
+                          "appear in the menu with a Playable badge."),
+                        60, 366, 1100, 24, ui::MUTED, 36, 730);
         } else {
-            // search bar above the left list; typing anywhere in the
-            // menu feeds it, so it is always visible as the hint.
-            fillRect(24, 76, 560, 36, {16, 18, 26, 255});
-            SDL_SetRenderDrawColor(g_ren, search.empty() ? 90 : 240,
-                                   search.empty() ? 100 : 200,
-                                   search.empty() ? 120 : 90, 255);
-            SDL_FRect sb = {24, 76, 560, 36};
-            SDL_RenderRect(g_ren, &sb);
+            // Search bar above the left list; typing anywhere in
+            // the menu feeds it, so it is always visible as the hint.
+            fillRect(24, 82, 560, 42, ui::PANEL2);
+            strokeRect(24, 82, 560, 42, search.empty() ? ui::BORDER : ui::ACCENT);
             if (search.empty()) {
-                drawText("搜尋：直接打字（代號或中文名，如 swd、軒轅）",
-                         40, 83, 20, {130, 140, 160, 255});
+                drawText("搜尋：直接打字（中文名或代號，如 軒轅、swd）",
+                         42, 91, 22, ui::FAINT);
             } else {
-                drawText("搜尋：" + search + "_", 40, 83, 20, {255, 230, 160, 255});
+                drawText(fitText("搜尋：" + search + "_", 380, 22),
+                         42, 91, 22, ui::ACCENT);
                 char cnt[48];
                 snprintf(cnt, sizeof cnt, "%d 款，Esc 清除", (int)shown.size());
-                drawText(cnt, 584 - 16 - textWidth(cnt, 18), 85, 18,
-                         {170, 180, 200, 255});
+                drawText(cnt, 584 - 16 - textWidth(cnt, 19), 93, 19, ui::MUTED);
             }
             if (shown.empty()) {
-                fillRect(24, 120, 560, 632, {24, 28, 38, 255});
-                drawText("沒有符合的遊戲", 48, 144, 26, {240, 200, 90, 255});
-                drawWrapped("換個代號或中文名試試，或按 Backspace 刪字、Esc 清除搜尋回到全部遊戲。",
-                            48, 192, 512, 21, {220,225,235,255}, 30);
-                fillRect(608, 84, 648, 668, {24, 28, 38, 255});
+                panel(24, 134, 560, 616);
+                drawText("沒有符合的遊戲", 52, 164, 30, ui::ACCENT);
+                drawWrapped("換個中文名或代號試試，或按 Backspace 刪字、Esc 清除搜尋回到全部遊戲。",
+                            52, 216, 504, 23, ui::TEXT, 33, 730);
+                panel(608, 82, 648, 668);
+                drawText("—", 608 + (648 - textWidth("—", 30)) / 2, 380, 30, ui::FAINT);
             } else {
             Game *g = curGame();
-            // left list (below the search bar)
-            fillRect(24, 120, 560, 632, {24, 28, 38, 255});
-            // Compact rows when more than 10 games so all 13 fit
-            // one page (AIR, the 13th, was hidden on page 2).
-            int rowH = (int)shown.size() > 10 ? 47 : 62;
+            // Left list: Chinese title primary (28px), status
+            // badge text at the row's right (dot kept as a colour
+            // supplement), player-language sub-line below.
+            panel(24, 134, 560, 616);
+            const int rowH = 60;
             for (int i = 0; i < PER_PAGE; i++) {
                 int idx = page * PER_PAGE + i;
                 if (idx >= (int)shown.size()) break;
                 Game *it = shown[idx];
-                int y = (rowH == 47 ? 124 : 128) + i * rowH;
+                int y = 142 + i * rowH;
                 if (idx == sel) {
-                    fillRect(32, y - 4, 544, rowH - 4, {52, 44, 24, 255});
-                    SDL_SetRenderDrawColor(g_ren, 240, 200, 90, 255);
-                    SDL_FRect br = {32, (float)y - 4, 544, (float)rowH - 4};
-                    SDL_RenderRect(g_ren, &br);
+                    fillRect(32, y - 2, 544, rowH - 4, ui::SEL_BG);
+                    fillRect(32, y - 2, 5, rowH - 4, ui::ACCENT);
+                    strokeRect(32, y - 2, 544, rowH - 4, ui::ACCENT);
                 }
-                char num[16]; snprintf(num, sizeof num, "[%d]", idx + 1);
-                drawText(num, 48, y + (rowH == 47 ? 4 : 8), 24, {240, 200, 90, 255});
-                drawText(it->hasInfo && !it->title.empty() ? it->title : it->zh,
-                         110, y, rowH == 47 ? 22 : 26,
-                         it->found ? SDL_Color{235, 238, 245, 255}
-                                   : SDL_Color{150, 150, 160, 255});
-                char sub[160];
-                if (it->found)
-                    snprintf(sub, sizeof sub, "%s  GAME\\%s\\%s", it->year, it->code, it->detect);
-                else if (it->mixedAngel)
-                    snprintf(sub, sizeof sub, "目錄混入天使帝國2檔案（見右側）");
-                else if (it->peShadow)
-                    snprintf(sub, sizeof sub, "%s 被 Windows 引擎覆蓋，請還原 DOS 版（見右側）", it->detect);
-                else if (it->dirOnly)
-                    snprintf(sub, sizeof sub, "目錄存在，未偵測到 %s（見右側說明）", it->detect);
-                else
-                    snprintf(sub, sizeof sub, "未偵測到 %s — 請放 GAME\\%s\\（見右側）", it->detect, it->code);
-                drawText(sub, 110, y + (rowH == 47 ? 25 : 32), rowH == 47 ? 16 : 18,
-                         it->found ? SDL_Color{150, 160, 180, 255}
-                                   : SDL_Color{240, 170, 90, 255});
+                GameStatus st = gameStatus(*it);
+                SDL_Color stCol = st == GS_PLAYABLE ? ui::OK
+                                : st == GS_PAUSED   ? ui::FAINT
+                                                    : ui::WARN;
+                statusDot(58, y + 17, 5, stCol);
+                const char *badge = statusLabel(st);
+                int badgeW = textWidth(badge, 18) + 22;
+                int badgeX = 568 - badgeW;
+                fillRect(badgeX, y + 1, badgeW, 27, ui::PANEL2);
+                strokeRect(badgeX, y + 1, badgeW, 27, stCol);
+                drawText(badge, badgeX + (badgeW - textWidth(badge, 18)) / 2,
+                         y + 5, 18, stCol);
+                drawText(fitText(it->zh, badgeX - 78 - 10, 28), 78, y, 28,
+                         it->found && st != GS_PAUSED ? ui::TEXT : ui::DIM);
+                drawText(fitText(playerSubLine(*it), 478, 18), 78, y + 35, 18,
+                         st == GS_PLAYABLE ? ui::MUTED : ui::WARN);
             }
-            // right cover + info
-            fillRect(608, 84, 648, 668, {24, 28, 38, 255});
+            // Page-position track on the list's right edge.
+            if (pages > 1) {
+                fillRect(572, 142, 4, 596, ui::PANEL2);
+                int thumbH = std::max(40, 596 * PER_PAGE / (int)shown.size());
+                int thumbY = 142 + (596 - thumbH) * page / std::max(1, pages - 1);
+                fillRect(572, thumbY, 4, thumbH, ui::ACCENT);
+            }
+            // Right cover + info: cover shrunk to the top ~1/3,
+            // then title/meta and a three-line detail (status and
+            // next step / music and saves / small path line).
+            panel(608, 82, 648, 668);
+            fillRect(640, 106, 584, 300, ui::PANEL2);
+            strokeRect(640, 106, 584, 300, ui::BORDER);
             SDL_Texture *cov = coverFor(*g);
             if (cov) {
                 float tw = 0, th = 0; SDL_GetTextureSize(cov, &tw, &th);
-                float scale = std::min(400.0f / tw, 420.0f / th);
-                SDL_FRect dst = {608 + (648 - tw * scale) / 2, 100, tw * scale, th * scale};
+                float scale = std::min(440.0f / tw, 276.0f / th);
+                SDL_FRect dst = {640 + (584 - tw * scale) / 2,
+                                 106 + (300 - th * scale) / 2,
+                                 tw * scale, th * scale};
                 SDL_RenderTexture(g_ren, cov, NULL, &dst);
+                strokeRect((int)dst.x, (int)dst.y, (int)dst.w, (int)dst.h,
+                           ui::BORDER);
+            } else {
+                // No cover yet: name the slot instead of a blank box.
+                std::string ph = fitText(g->zh, 540, 34);
+                drawText(ph, 640 + (584 - textWidth(ph, 34)) / 2, 214, 34,
+                         ui::DIM);
+                std::string slot = std::string("封面：Info\\") + g->code + ".jpg";
+                drawText(slot, 640 + (584 - textWidth(slot, 19)) / 2, 266, 19,
+                         ui::FAINT);
             }
-            std::string title = g->hasInfo && !g->title.empty() ? g->title : g->zh;
-            drawText(title, 640, 536, 30, {240, 200, 90, 255});
+            // Chinese name primary; Info title (when it differs),
+            // year and company follow as muted meta.
+            drawText(fitText(g->zh, 584, 36), 640, 420, 36, ui::ACCENT);
             std::string meta;
-            if (g->hasInfo) {
-                meta = g->infoYear;
-                if (!g->company.empty()) meta += (meta.empty() ? "" : "  ") + g->company;
-            }
-            if (!meta.empty()) drawText(meta, 640, 576, 20, {170, 180, 200, 255});
-            if (g->found) {
+            if (g->hasInfo && !g->title.empty() && g->title != g->zh)
+                meta = g->title;
+            std::string yr = g->hasInfo && !g->infoYear.empty() ? g->infoYear
+                                                                : g->year;
+            if (!yr.empty() && yr.find_first_not_of(" —") != std::string::npos)
+                meta += (meta.empty() ? "" : "  ·  ") + trim(yr);
+            if (g->hasInfo && !g->company.empty())
+                meta += (meta.empty() ? "" : "  ·  ") + g->company;
+            if (meta.empty()) meta = g->code;
+            drawText(fitText(meta, 584, 21), 640, 464, 21, ui::MUTED);
+            // Three-line detail.
+            GameStatus gst = gameStatus(*g);
+            SDL_Color gstCol = gst == GS_PLAYABLE ? ui::OK
+                             : gst == GS_PAUSED   ? ui::FAINT
+                                                  : ui::WARN;
+            std::string line1, line2, line3;
+            std::string dispDir = g->dir;
+            for (auto &ch : dispDir) if (ch == '/') ch = '\\';
+            if (gst == GS_PLAYABLE) {
+                line1 = std::string(statusLabel(gst)) +
+                        T(" · Enter 啟動（F2 設定）",
+                          " - Enter to launch (F2 settings)");
+                line2 = std::string(T("音樂：", "Music: ")) + musicLabel(*g) +
+                        T("（F2 可改） · 存檔：saves\\", " (F2) - Saves: saves\\") +
+                        g->code + "\\" +
+                        (g->hasSave ? T("（有存檔）", " (has save)")
+                                    : T("（尚無存檔）", " (no save yet)"));
                 char sig[256];
-                snprintf(sig, sizeof sig, "偵測：%s（%lld KB，MZ 簽章%s）　存檔：saves\\%s\\",
-                         g->program, g->detectSize >= 0 ? g->detectSize / 1024 : 0,
-                         g->mzOk ? "正常" : "異常，請確認副本", g->code);
-                drawText(sig, 640, 600, 18, g->mzOk ? SDL_Color{150,200,170,255}
-                                                   : SDL_Color{240,170,90,255});
+                snprintf(sig, sizeof sig, "%s\\%s · %lld KB · MZ 簽章%s",
+                         dispDir.c_str(), g->program,
+                         g->detectSize >= 0 ? g->detectSize / 1024 : 0,
+                         g->mzOk ? "正常" : "異常，請確認副本");
+                line3 = sig;
+            } else if (gst == GS_MISSING) {
+                line1 = std::string(statusLabel(gst)) +
+                        T(" — 下一步", " - next step");
+                line2 = std::string(T("把自備檔案放進 GAME\\",
+                                      "Put your own files in GAME\\")) +
+                        g->code +
+                        T("\\，放好按 F5 重新掃描",
+                          "\\, then press F5 to rescan");
+                line3 = std::string(T("需要主程式 ", "Needs ")) + g->detect +
+                        T("（該層或子資料夾皆可） · 路徑 GAME\\",
+                          " - path GAME\\") +
+                        g->code + "\\" + g->detect;
+            } else if (gst == GS_PAUSED) {
+                line1 = std::string(statusLabel(gst)) +
+                        T(" — 目前暫停支援，見 F1 說明",
+                          " - support paused, see F1");
+                line2 = std::string(T("音樂：", "Music: ")) + musicLabel(*g) +
+                        T(" · 存檔：saves\\", " - Saves: saves\\") + g->code +
+                        "\\" + (g->hasSave ? T("（有存檔）", " (has save)") : "");
+                line3 = dispDir + "\\" + g->detect;
+            } else { // not ready: say why, honestly
+                line1 = std::string(statusLabel(gst)) + " — " +
+                        (g->mixedAngel
+                             ? T("目錄混入天使帝國2檔案（見下方）",
+                                 "Angel 2 files mixed in (below)")
+                         : g->peShadow
+                             ? T("主程式被 Windows 引擎覆蓋（見下方）",
+                                 "Program overwritten by engine (below)")
+                         : ieq(g->code, "FD2")
+                             ? T("此款目前未就緒，引擎未隨包",
+                                 "Not ready; engine not shipped")
+                             : std::string(T("找不到引擎 engines\\",
+                                             "Engine missing: engines\\")) +
+                                   g->engine +
+                                   T("，請套用最新更新包",
+                                     "; apply the latest update"));
+                line2 = std::string(T("放好／修好後按 F5 重新掃描",
+                                      "Fix it, then press F5 to rescan"));
+                line3 = dispDir + "\\" + g->detect;
             }
+            drawText(fitText(line1, 584, 22), 640, 498, 22, gstCol);
+            drawText(fitText(line2, 584, 21), 640, 528, 21, ui::TEXT);
+            drawText(fitText(line3, 584, 17), 640, 556, 17, ui::FAINT);
             std::string hint = g->mixedAngel
                 ? std::string("GAME\\ANGEL\\ 裡混入了天使帝國2的檔案（AG2.JS3 或二代 GO.EXE）。"
                   "兩代都有同名 GO.EXE，混放會覆蓋一代的 GO.EXE，點一代卻進二代畫面。"
                   "請把 GAME\\ANGEL\\ 清空，只放天使帝國1的檔案（U.EXE、TITL.EXE、GO.EXE 等），"
-                  "二代檔案不要放進來，再重新啟動 RetroDOS。")
+                  "二代檔案請改放 GAME\\ANGEL2\\，放好按 F5 重新掃描。")
                 : g->peShadow
                 ? std::string("GAME\\") + g->code + "\\" + g->detect +
                   " 目前是 Windows 版 RetroDOS 引擎，不是 DOS 遊戲主程式"
                   "（同名覆蓋：引擎應放在 engines\\，不要解壓到遊戲目錄）。"
                   "請從你原始的遊戲副本還原 DOS 版 " + g->detect +
-                  " 到 GAME\\" + g->code + "\\，再重新啟動 RetroDOS。"
-                : std::string(g->dirOnly
-                ? "目錄存在，但未偵測到 " : "尚未偵測到遊戲檔案：需要 ") +
-                "GAME\\" + g->code + "\\" + g->detect +
-                "（必要）。請把遊戲檔案解壓後放進 GAME\\" + g->code +
-                "\\（主程式 " + g->detect + " 在該層或其子資料夾內皆可，"
-                "大小寫不拘；不要只放未解壓的 zip，也不要只放空目錄）。"
-                "放好後重新啟動 RetroDOS。";
-            drawWrapped(!g->found ? hint
-                        : g->hasInfo && !g->desc.empty() ? g->desc : "以下無介紹",
-                        640, 630, 584, 21, {220,225,235,255}, 28);
+                  " 到 GAME\\" + g->code + "\\，放好按 F5 重新掃描。"
+                : "";
+            drawWrapped(!hint.empty() ? hint
+                        : g->hasInfo && !g->desc.empty() ? g->desc
+                        : gst == GS_MISSING
+                            ? T("放好檔案後按 F5，不必重開 RetroDOS；"
+                                "不要只放未解壓的 zip，也不要只放空目錄。",
+                                "Press F5 after placing files; no reopen "
+                                "needed. Do not leave only a zip.")
+                            : T("以下無介紹", "No description."),
+                        640, 590, 584, 23,
+                        ui::TEXT, 31, 744);
             }
         }
 
         if (scr == SCR_SETTINGS && curGame()) {
             Game *g = curGame();
-            fillRect(200, 88, 880, 648, {16, 18, 26, 245});
-            SDL_SetRenderDrawColor(g_ren, 240, 200, 90, 255);
-            SDL_FRect br = {200, 88, 880, 648}; SDL_RenderRect(g_ren, &br);
-            drawText(std::string("設定 — ") + g->zh + " (" + g->code + ")", 240, 108, 30, {240,200,90,255});
+            // Dim the menu behind the settings card (same theme).
+            SDL_SetRenderDrawBlendMode(g_ren, SDL_BLENDMODE_BLEND);
+            fillRect(0, 0, 1280, 800, {8, 9, 12, 195});
+            SDL_SetRenderDrawBlendMode(g_ren, SDL_BLENDMODE_NONE);
+            panel(180, 82, 920, 668);
+            std::string setTitle = std::string(T("設定 — ","Settings — ")) + g->zh;
+            drawText(fitText(setTitle, 760, 32), 220, 102, 32, ui::ACCENT);
+            drawText(g->code, 220 + textWidth(fitText(setTitle, 760, 32), 32) + 16,
+                     112, 21, ui::FAINT);
             // PAL INSTALL.EXE is the HD installer, not a setup; F2 covers it.
-            bool hasSetup = !ieq(g->code, "PAL") && !ieq(g->code, "MAGIC2") && !ieq(g->code, "DFORCE") &&
+            bool hasSetup = !ieq(g->code, "PAL") && !ieq(g->code, "MAGIC2") && !ieq(g->code, "DFORCE") && !ieq(g->code, "UK") && !ieq(g->code, "RS2") && !ieq(g->code, "SNOW") && !ieq(g->code, "DAWNRAID") &&
                             (fileExists(g_root + g->dir + "/SETUP.EXE") ||
                             fileExists(g_root + g->dir + "/INSTALL.EXE") ||
                             fileExists(g_root + g->dir + "/SETSOUND.EXE"));
-            std::string rows[9] = {
-                std::string("音樂來源：") + MUSICS[g->music],
-                std::string("MIDI 輸出裝置：") + (g->midi.empty() ? "（系統預設）" : g->midi),
-                std::string("OPL 音色：") + OPLS[g->opl],
-                std::string("預設濾鏡：") + FILTERS[g->filter],
-                std::string("手把語意鍵 (XInput)：") + (g->pad ? "開" : "關"),
-                std::string("金手指 (RT/LT)：") + (g->cheat ? "開" : "關"),
-                std::string("滑鼠操控：") + (g->mouse ? "開" : "關") +
-                    (ieq(g->code, "ANGEL") || ieq(g->code, "MAGIC") || ieq(g->code, "MAGIC2") ? "（預設關，滑鼠主操控建議開啟）" :
-                     ieq(g->code, "EVILAND") ? "（預設關，戰鬥選項適合鍵盤）" :
-                     ieq(g->code, "PEVIL") ? "（原版無滑鼠）" : ""),
-                std::string("存檔位置：saves\\") + g->code + "\\（與原版分離，啟動前驗證可寫）",
-                std::string("呼叫原版 SETUP") + (hasSetup ? "（Enter 執行）" :
+            std::string rows[17] = {
+                std::string(T("音樂來源：","Music source: ")) + MUSICS[g->music],
+                std::string(T("MIDI 輸出裝置：","MIDI output device: ")) + (g->midi.empty() ? "（系統預設）" : g->midi),
+                std::string(T("MIDI 輸入裝置（鍵盤）：","MIDI input device (keyboard): ")) +
+                    ((g->midiIn.empty() || ieq(g->midiIn, "None"))
+                         ? T("None（預設，不開啟）","None (default, off)")
+                         : g->midiIn),
+                std::string(T("OPL 音色：","OPL voicing: ")) + OPLS[g->opl],
+                std::string(T("預設濾鏡：","Default filter: ")) + FILTERS[g->filter],
+                // CRT params (indented under filter; reference-style
+                // defaults 60% / 30% / on / on / on).
+                std::string(T("  CRT 掃描線強度：","  CRT scanlines: ")) + std::to_string(g->crtScan) +
+                    "%（0-100，←→ 每步 10；濾鏡選 CRT 時生效）",
+                std::string(T("  CRT 曲率：","  CRT curvature: ")) + std::to_string(g->crtCurve) +
+                    "%（0-100，←→ 每步 10）",
+                std::string(T("  CRT 磷光罩：","  CRT phosphor mask: ")) + (g->crtMask ? T("開","On") : T("關","Off")),
+                std::string(T("  CRT 輝光：","  CRT glow: ")) + (g->crtGlow ? T("開","On") : T("關","Off")),
+                std::string(T("  CRT 暗角：","  CRT vignette: ")) + (g->crtVignette ? T("開","On") : T("關","Off")),
+                std::string(T("全螢幕邊條：","Fullscreen bezel: ")) + (g->bezel == 0 ? "關" : g->bezel == 1 ? "咖啡純色" : "自備圖") +
+                    "（Alt+Enter 全螢幕；中央 4:3 兩側補色" +
+                    (ieq(g->code, "PAL") ? "，自備圖放 Info\\PAL-left.jpg / -right.jpg）" : "，自備圖僅試點 PAL）"),
+                std::string(T("手把語意鍵 (XInput)：","Gamepad (XInput): ")) + (g->pad ? "開" : "關"),
+                std::string(T("金手指 (RT/LT)：","Cheats (RT/LT): ")) + (g->dosv ? "停用（DOS/V 開啟中）" : g->cheat ? "開" : "關"),
+                std::string(T("DOS/V 日文字型 L1：","DOS/V Japanese font L1: ")) + (g->dosv ? "開（停金手指；字型自備 FONT.DAT/JIS.FNT）" : "關（預設；日文圖形模式遊戲用）"),
+                (mouseClass(g->code) == 1
+                    ? std::string("滑鼠（原版 INT33，強化停用）：") + (g->mouse ? "開" : "關")
+                 : mouseClass(g->code) == 0
+                    ? std::string("滑鼠強化（相對方向+按鈕鍵）：") + (g->mouse ? "開" : "關")
+                 : ieq(g->code, "PEVIL")
+                    ? std::string("滑鼠：原版無，強化未支援")
+                    : std::string("滑鼠操控：") + (g->mouse ? "開" : "關") + "（暫停，未同步）"),
+                std::string(T("存檔位置：saves\\","Saves: saves\\")) + g->code + "\\（與原版分離，啟動前驗證可寫）",
+                std::string(T("呼叫原版 SETUP","Run original SETUP")) + (hasSetup ? "（Enter 執行）" :
                     ieq(g->code, "PAL") ? "（仙劍請用上方 F2 音樂來源）" : "（此遊戲目錄無 SETUP）"),
             };
-            for (int i = 0; i < 9; i++) {
-                int y = 158 + i * 36;
-                if (i == setSel) fillRect(224, y - 5, 832, 34, {52, 44, 24, 255});
-                drawText(rows[i], 248, y, 22, i == setSel ? SDL_Color{255,230,160,255} : SDL_Color{220,225,235,255});
+            // Grouped rows (UX P1): sound 0-3, display 4-10,
+            // controls 11-14, other 15-16.  A dot marks rows
+            // changed from their defaults.
+            const int rowCount = 17;
+            const int rowFont = 21;
+            bool changed[17] = {
+                g->music != 0,
+                !g->midi.empty(),
+                !(g->midiIn.empty() || ieq(g->midiIn, "None")),
+                g->opl != 0,
+                g->filter != 0,
+                g->crtScan != 60,
+                g->crtCurve != 30,
+                g->crtMask != 1,
+                g->crtGlow != 1,
+                g->crtVignette != 1,
+                g->bezel != 1,
+                g->pad != 1,
+                g->cheat != 1,
+                g->dosv != 0,
+                g->mouse != 1,
+                false, false,
+            };
+            int y = 140;
+            for (int i = 0; i < rowCount; i++) {
+                const char *group = i == 0  ? T("聲音", "Sound")
+                                  : i == 4  ? T("畫面", "Display")
+                                  : i == 11 ? T("操作", "Controls")
+                                  : i == 15 ? T("其他", "Other")
+                                            : nullptr;
+                if (group) {
+                    drawText(group, 220, y, 18, ui::ACCENT);
+                    fillRect(220 + textWidth(group, 18) + 12, y + 10,
+                             840 - textWidth(group, 18) - 12, 1, ui::BORDER);
+                    y += 23;
+                }
+                if (i == setSel) {
+                    fillRect(204, y - 3, 872, 26, ui::SEL_BG);
+                    fillRect(204, y - 3, 5, 26, ui::ACCENT);
+                    strokeRect(204, y - 3, 872, 26, ui::ACCENT);
+                }
+                if (changed[i])
+                    statusDot(218, y + 11, 4, ui::ACCENT);
+                drawText(fitText(rows[i], 790, rowFont),
+                         232, y, rowFont, i == setSel ? ui::ACCENT : ui::TEXT);
+                // Pick-from-a-list affordance (Chang 2026-12-15):
+                // changeable rows show Left/Right cyclers, no typing.
+                if (i == setSel && i < 15)
+                    drawText("‹  ›", 1032, y, rowFont, ui::ACCENT);
+                y += 23;
             }
+            fillRect(220, y + 6, 840, 1, ui::BORDER);
             // F2 vs original SETUP: division of labour + DMA/IRQ advice,
             // so players entering SETUP know what values to pick.
-            SDL_Color note{165,175,195,255}, noteHi{150,200,170,255};
-            drawText("說明：日常設定用 F2 即可，不必進原版 SETUP。", 240, 492, 20, noteHi);
-            drawText("音效／MIDI 裝置在此選，引擎自動合成設定（不改原始檔案）；", 240, 520, 19, note);
-            drawText("原版 SETUP 保留給語音開關、控制方式等原版選項。", 240, 546, 19, note);
-            drawText("若進 SETUP，建議值：Sound Blaster port 220h、IRQ 5、DMA 1", 240, 578, 19, note);
-            drawText("（妖魔道 IRQ 7）；MIDI (MPU-401) port 330h、IRQ 2。", 240, 604, 19, note);
-            drawText("引擎已依各遊戲對齊，維持建議值即可，亂改可能無聲。", 240, 630, 19, note);
+            SDL_Color note = ui::MUTED, noteHi = ui::OK;
+            int ny = y + 14;
+            drawText("說明：日常設定用 F2 即可，不必進原版 SETUP；小點＝已改過（非預設）。", 220, ny, 19, noteHi);
+            drawText("音效／MIDI 裝置在此選，引擎自動合成設定（不改原始檔案）。", 220, ny + 22, 19, note);
+            drawText("CRT 列濾鏡選 CRT 時生效，預設掃描線 60%、曲率 30%、磷光罩／輝光／暗角開。", 220, ny + 44, 19, note);
+            drawText("原版 SETUP 保留給語音／控制等原版選項；建議 SB 220h、IRQ 5（妖魔道 7）、DMA 1；MPU-401 330h、IRQ 2。", 220, ny + 66, 19, note);
             drawText("↑↓ 選擇，←→ 變更，Esc 返回（自動存 RetroDOS.ini）",
-                     240, 668, 20, {150,160,180,255});
+                     220, ny + 88, 19, ui::FAINT);
         }
 
-        fillRect(0, 764, 1280, 36, {28, 32, 44, 255});
-        drawText("↑↓選擇 PgUp/PgDn/滾輪翻頁 Home/End首末 打字搜尋 Enter啟動 F1說明 F2設定 Esc清除/離開",
-                 28, 771, 19, {170, 180, 200, 255});
+        fillRect(0, 758, 1280, 42, ui::HEADER);
+        fillRect(0, 758, 1280, 1, ui::BORDER);
+        {
+            const char *foot = T(
+                "↑↓ 選擇   PgUp/PgDn 翻頁   打字搜尋   Enter 啟動   F1 說明   F2 設定   F3 English   F5 重新掃描   Esc 清除／離開",
+                "Up/Down   PgUp/PgDn page   type to search   Enter launch   F1 Help   F2 Settings   F3 繁體中文   F5 Rescan   Esc clear/quit");
+            drawText(foot, (1280 - textWidth(foot, 20)) / 2, 768, 20, ui::MUTED);
+        }
         SDL_RenderPresent(g_ren);
 
         if (!screenshot.empty() && ++frames >= 3) {
@@ -1368,6 +2120,7 @@ int main(int argc, char **argv) {
         }
         SDL_Delay(16);
     }
+    if (lastDirty) saveSettings(); // remembered selection on quit
     SDL_DestroyRenderer(g_ren);
     SDL_DestroyWindow(win);
     SDL_Quit();

@@ -1,0 +1,803 @@
+{
+  "$defs": {
+    "bezelStatus": {
+      "enum": [
+        "pilot",
+        "supported",
+        "not_synced",
+        "unknown"
+      ]
+    },
+    "cheatStatus": {
+      "description": "located=位址/路徑已定位並驗證；original_secret=原版密技路徑；declared_unverified=F1/前端宣稱有但逐款未稽核；not_located=確定未定位；unknown=未盤點",
+      "enum": [
+        "located",
+        "original_secret",
+        "declared_unverified",
+        "not_located",
+        "unknown"
+      ]
+    },
+    "discRequirement": {
+      "description": "F2 檢查 ISO/CUE 的依據；unknown 不得當作不需要",
+      "enum": [
+        "none",
+        "iso_cue_required",
+        "cd_required",
+        "unknown",
+        "floppy_image_required"
+      ]
+    },
+    "engineKind": {
+      "enum": [
+        "native_recomp",
+        "external",
+        "host",
+        "none_yet"
+      ]
+    },
+    "game": {
+      "additionalProperties": false,
+      "properties": {
+        "capabilities": {
+          "additionalProperties": false,
+          "properties": {
+            "bezel": {
+              "$ref": "#/$defs/bezelStatus"
+            },
+            "cheat": {
+              "additionalProperties": false,
+              "properties": {
+                "keys": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "note": {
+                  "type": "string"
+                },
+                "status": {
+                  "$ref": "#/$defs/cheatStatus"
+                }
+              },
+              "required": [
+                "status",
+                "keys",
+                "note"
+              ],
+              "type": "object"
+            },
+            "gamepad": {
+              "additionalProperties": false,
+              "properties": {
+                "note": {
+                  "type": "string"
+                },
+                "source": {
+                  "$ref": "#/$defs/gamepadSource"
+                }
+              },
+              "required": [
+                "source",
+                "note"
+              ],
+              "type": "object"
+            },
+            "midi": {
+              "additionalProperties": false,
+              "properties": {
+                "note": {
+                  "type": "string"
+                },
+                "paths": {
+                  "items": {
+                    "$ref": "#/$defs/midiPath"
+                  },
+                  "minItems": 1,
+                  "type": "array"
+                },
+                "status": {
+                  "$ref": "#/$defs/midiStatus"
+                }
+              },
+              "required": [
+                "paths",
+                "status",
+                "note"
+              ],
+              "type": "object"
+            },
+            "mouse_class": {
+              "$ref": "#/$defs/mouseClass"
+            },
+            "mouse_note": {
+              "type": "string"
+            },
+            "quicksave": {
+              "$ref": "#/$defs/quicksaveStatus"
+            }
+          },
+          "required": [
+            "mouse_class",
+            "mouse_note",
+            "gamepad",
+            "cheat",
+            "bezel",
+            "quicksave",
+            "midi"
+          ],
+          "type": "object"
+        },
+        "code": {
+          "pattern": "^[A-Z0-9][A-Z0-9_-]*$",
+          "type": "string"
+        },
+        "engine": {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "$ref": "#/$defs/engineKind"
+            },
+            "name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "revision": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "revision_note": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "name",
+            "revision",
+            "revision_note"
+          ],
+          "type": "object"
+        },
+        "f1": {
+          "additionalProperties": false,
+          "description": "F1 支援列表由本資料庫產生：code + 中文名，paused 加（暫停），不加其他註解（Chang 偏好）。order 為全域顯示順序；include=false 者不進該平台 F1（如 intake）。",
+          "properties": {
+            "include": {
+              "type": "boolean"
+            },
+            "order": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "order",
+            "include"
+          ],
+          "type": "object"
+        },
+        "hints": {
+          "description": "知識 hints 綁 identity + engine revision；換版本自動失效重驗，不默默套用。不存遊戲資產本身。",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "bound_engine_revision": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "bound_identity_sha256": {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "kind": {
+                "$ref": "#/$defs/hintKind"
+              },
+              "note": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "status": {
+                "$ref": "#/$defs/hintStatus"
+              }
+            },
+            "required": [
+              "kind",
+              "status",
+              "bound_identity_sha256",
+              "bound_engine_revision",
+              "note"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "identity": {
+          "additionalProperties": false,
+          "description": "身分 = platform + code + variant.key；identity hash 綁主程式或關鍵檔。sha256/size 未記錄時必須為 null 且 identity_status=not_recorded，不得填猜測值。",
+          "properties": {
+            "detect_file": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "identity_status": {
+              "$ref": "#/$defs/identityStatus"
+            },
+            "sha256": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "signature_check": {
+              "type": "string"
+            },
+            "size_bytes": {
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "detect_file",
+            "sha256",
+            "size_bytes",
+            "identity_status",
+            "signature_check"
+          ],
+          "type": "object"
+        },
+        "launch": {
+          "additionalProperties": false,
+          "properties": {
+            "chain": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "disc": {
+              "additionalProperties": false,
+              "properties": {
+                "note": {
+                  "type": "string"
+                },
+                "requirement": {
+                  "$ref": "#/$defs/discRequirement"
+                }
+              },
+              "required": [
+                "requirement",
+                "note"
+              ],
+              "type": "object"
+            },
+            "program": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "user_supplied_requirements": {
+              "description": "BIOS/font/遊戲檔等使用者自備需求；分享包不含遊戲資產",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "working_dir": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "program",
+            "chain",
+            "working_dir",
+            "disc",
+            "user_supplied_requirements"
+          ],
+          "type": "object"
+        },
+        "platform": {
+          "$ref": "#/$defs/platform"
+        },
+        "status": {
+          "$ref": "#/$defs/status"
+        },
+        "title_cht": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "user_data": {
+          "additionalProperties": false,
+          "properties": {
+            "cover_path_pattern": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "save_location": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "separated": {
+              "const": true
+            },
+            "settings_namespace": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "separated",
+            "save_location",
+            "settings_namespace",
+            "cover_path_pattern"
+          ],
+          "type": "object"
+        },
+        "validation": {
+          "additionalProperties": false,
+          "description": "五段分開標，不相加、不以 boot 代替 gameplay；latency 未量測明說（notes）。claim 不強於證據。",
+          "properties": {
+            "battle": {
+              "$ref": "#/$defs/stageStatus"
+            },
+            "boot": {
+              "$ref": "#/$defs/stageStatus"
+            },
+            "ending": {
+              "$ref": "#/$defs/stageStatus"
+            },
+            "gameplay": {
+              "$ref": "#/$defs/stageStatus"
+            },
+            "headless_frames": {
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "notes": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "overall": {
+              "$ref": "#/$defs/overallValidation"
+            },
+            "real_machine": {
+              "$ref": "#/$defs/stageStatus"
+            },
+            "save_load": {
+              "$ref": "#/$defs/stageStatus"
+            },
+            "title": {
+              "$ref": "#/$defs/stageStatus"
+            }
+          },
+          "required": [
+            "overall",
+            "boot",
+            "title",
+            "gameplay",
+            "battle",
+            "save_load",
+            "ending",
+            "headless_frames",
+            "real_machine",
+            "notes"
+          ],
+          "type": "object"
+        },
+        "variant": {
+          "additionalProperties": false,
+          "description": "edition（同作不同 dump/版本）與 variant（一個檔案多款）與 bundle 分開；key 在同一 code 內唯一。例 ANGEL=angel1（ANGEL2 為另一 variant，未入庫）、PM/PM2 為不同 code、CD/磁片版用 variant key 區分。",
+          "properties": {
+            "key": {
+              "pattern": "^[a-z0-9][a-z0-9_-]*$",
+              "type": "string"
+            },
+            "label": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "key",
+            "label",
+            "note"
+          ],
+          "type": "object"
+        },
+        "year": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "info": {
+          "$ref": "#/$defs/gameInfo"
+        }
+      },
+      "required": [
+        "platform",
+        "code",
+        "title_cht",
+        "variant",
+        "status",
+        "engine",
+        "identity",
+        "launch",
+        "capabilities",
+        "validation",
+        "user_data",
+        "hints",
+        "f1",
+        "info"
+      ],
+      "type": "object"
+    },
+    "gamepadSource": {
+      "description": "映射來源必須可追溯：manual_verified=查手冊/攻略定案；scan_verified=掃描驗證；manual_and_scan=兩者；unknown=逐款未稽核（不得假裝已查證）；not_applicable",
+      "enum": [
+        "manual_verified",
+        "scan_verified",
+        "manual_and_scan",
+        "unknown",
+        "not_applicable"
+      ]
+    },
+    "hintKind": {
+      "enum": [
+        "cheat_address",
+        "password_bypass",
+        "damaged_file_substitute",
+        "launch_workaround",
+        "other"
+      ]
+    },
+    "hintStatus": {
+      "description": "active 僅當 bound_identity 與 bound_engine_revision 皆與現行相符；identity 未記錄時只能是 inactive_until_identity_recorded",
+      "enum": [
+        "active",
+        "inactive_until_identity_recorded",
+        "stale_needs_revalidation",
+        "retired"
+      ]
+    },
+    "identityStatus": {
+      "description": "recorded=已記錄主程式 SHA256+size；not_recorded=尚未記錄（hints 不得啟用）；user_supplied_unverified=使用者自備副本未核對",
+      "enum": [
+        "recorded",
+        "not_recorded",
+        "user_supplied_unverified"
+      ]
+    },
+    "midiPath": {
+      "enum": [
+        "gm",
+        "mt32",
+        "fm_opl",
+        "rix",
+        "sb_digital",
+        "pc98_fm_ym2608",
+        "cd_audio",
+        "unknown",
+        "x68k_midi_ym3802",
+        "x68k_fm_ym2151"
+      ]
+    },
+    "midiStatus": {
+      "enum": [
+        "confirmed_real_machine",
+        "implemented_unverified",
+        "unknown",
+        "not_supported"
+      ]
+    },
+    "mouseClass": {
+      "description": "v1.59 分類：native=原版 INT 33h，強化停用；enhance=非原生，相對值強化；none=無滑鼠路徑（PEVIL）；paused_unsynced=暫停款未同步；unknown=未盤點（PC98/KOUKAI2）",
+      "enum": [
+        "native",
+        "enhance",
+        "none",
+        "paused_unsynced",
+        "unknown"
+      ]
+    },
+    "overallValidation": {
+      "enum": [
+        "playable_confirmed_by_user",
+        "playable_headless",
+        "partial",
+        "paused",
+        "abandoned",
+        "intake",
+        "unknown"
+      ]
+    },
+    "platform": {
+      "enum": [
+        "DOS",
+        "PC98",
+        "X68K"
+      ]
+    },
+    "platformProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "detection": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "display_vocabulary": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "f2_rows": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "launch_model": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "mouse_model": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "platform": {
+          "$ref": "#/$defs/platform"
+        },
+        "save_location": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "sound_paths": {
+          "items": {
+            "$ref": "#/$defs/midiPath"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "platform",
+        "detection",
+        "launch_model",
+        "display_vocabulary",
+        "sound_paths",
+        "mouse_model",
+        "save_location",
+        "f2_rows"
+      ],
+      "type": "object"
+    },
+    "quicksaveStatus": {
+      "enum": [
+        "supported",
+        "declared_unverified",
+        "not_supported",
+        "unknown"
+      ]
+    },
+    "stageStatus": {
+      "enum": [
+        "verified",
+        "unverified",
+        "failed",
+        "not_applicable",
+        "unknown"
+      ]
+    },
+    "status": {
+      "description": "active=非暫停支援；paused=暫停保留不刪；abandoned=已放棄（FD2，勿復活）；intake=收錄中未入庫完成；external=外部引擎（分類明示，不混稱原生 recomp）",
+      "enum": [
+        "active",
+        "paused",
+        "abandoned",
+        "intake",
+        "external"
+      ]
+    },
+    "gameInfo": {
+      "description": "簡易info（2026-12-15上網查核）：事實欄位+自寫簡介+來源；查不到=null不猜。年份口徑見各筆note（該平台/台灣中文版）。",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title_en": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title_original": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "genre_cht": {
+          "type": "string"
+        },
+        "developer": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "publisher": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "players": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "desc_cht": {
+          "type": "string",
+          "minLength": 1
+        },
+        "note": {
+          "type": "string"
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^https?://"
+          }
+        },
+        "researched": {
+          "type": "string"
+        },
+        "source_policy": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title_en",
+        "title_original",
+        "genre_cht",
+        "developer",
+        "publisher",
+        "players",
+        "desc_cht",
+        "note",
+        "sources",
+        "researched",
+        "source_policy"
+      ]
+    }
+  },
+  "$id": "retrodos-retropc98-gamedb-v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Chang 2026-12-14 授權。依 RETRORECOMP_CORE_UI_DB.md 第 3、4 節：身分綁定、能力宣告、使用者資料分離、hints 綁 identity+engine revision、驗證誠實標示。缺資料用 null/unknown，不用 0 或假裝已驗證。本檔不含任何遊戲資產、ROM hash 以外的遊戲內容。 2026-12-14 增 X68K 平台（外部引擎 neetan，非原生 recomp）。",
+  "properties": {
+    "games": {
+      "items": {
+        "$ref": "#/$defs/game"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "generated": {
+      "additionalProperties": false,
+      "properties": {
+        "basis": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "date": {
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "date",
+        "basis",
+        "note"
+      ],
+      "type": "object"
+    },
+    "platform_profiles": {
+      "items": {
+        "$ref": "#/$defs/platformProfile"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "user_data_policy": {
+      "additionalProperties": false,
+      "description": "使用者資料與 GameDB 知識資料分離：升級更新包不得覆蓋；舊格式自動遷移（如 MouseDefaults=v3 先例）。GameDB 本身不存 favorites/recent/遊玩紀錄的實際值，只宣告它們住在哪裡。",
+      "properties": {
+        "covers_root": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "private_fields": {
+          "items": {
+            "enum": [
+              "favorites",
+              "recent",
+              "cover_path",
+              "f2_settings",
+              "play_history",
+              "bezel_user_art"
+            ]
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "saves_root": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "separated": {
+          "const": true
+        },
+        "settings_file": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "upgrade_rule": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "separated",
+        "settings_file",
+        "saves_root",
+        "covers_root",
+        "private_fields",
+        "upgrade_rule"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema_version",
+    "generated",
+    "user_data_policy",
+    "platform_profiles",
+    "games"
+  ],
+  "title": "RetroDOS / RetroPC98 / RetroX68K 共用 GameDB schema v1",
+  "type": "object"
+}

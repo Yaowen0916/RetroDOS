@@ -186,7 +186,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   },
+   "engine_path": "engines/dos/rich2.exe",
+   "media_path": "GAME/dos/RICH2/",
+   "media": null
   },
   {
    "platform": "DOS",
@@ -294,7 +297,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   },
+   "engine_path": "engines/dos/swda.exe",
+   "media_path": "GAME/dos/SWDA/",
+   "media": null
   },
   {
    "platform": "DOS",
@@ -402,7 +408,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   },
+   "engine_path": "engines/dos/swd2.exe",
+   "media_path": "GAME/dos/SWD2/",
+   "media": null
   },
   {
    "platform": "DOS",
@@ -509,7 +518,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   },
+   "engine_path": "engines/dos/ymd.exe",
+   "media_path": "GAME/dos/YMD/",
+   "media": null
   },
   {
    "platform": "DOS",
@@ -616,7 +628,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   },
+   "engine_path": "engines/dos/pevil.exe",
+   "media_path": "GAME/dos/PEVIL/",
+   "media": null
   },
   {
    "platform": "DOS",
@@ -721,7 +736,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   },
+   "engine_path": "engines/dos/eviland.exe",
+   "media_path": "GAME/dos/EVILAND/",
+   "media": null
   },
   {
    "platform": "DOS",
@@ -829,7 +847,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   },
+   "engine_path": "engines/dos/dor.exe",
+   "media_path": "GAME/dos/DOR/",
+   "media": null
   },
   {
    "platform": "DOS",
@@ -933,7 +954,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   },
+   "engine_path": "engines/dos/dforce.exe",
+   "media_path": "GAME/dos/DFORCE/",
+   "media": null
   },
   {
    "platform": "DOS",
@@ -1040,7 +1064,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   },
+   "engine_path": "engines/dos/mg1.exe",
+   "media_path": "GAME/dos/MG1/",
+   "media": null
   },
   {
    "platform": "DOS",
@@ -1147,7 +1174,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   },
+   "engine_path": "engines/dos/mg2.exe",
+   "media_path": "GAME/dos/MG2/",
+   "media": null
   },
   {
    "platform": "DOS",
@@ -1255,7 +1285,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   },
+   "engine_path": "engines/dos/dif.exe",
+   "media_path": "GAME/dos/DIF/",
+   "media": null
   },
   {
    "platform": "DOS",
@@ -1362,7 +1395,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   },
+   "engine_path": "engines/dos/air.exe",
+   "media_path": "GAME/dos/AIR/",
+   "media": null
   },
   {
    "platform": "DOS",
@@ -1469,7 +1505,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   },
+   "engine_path": "engines/dos/dif2.exe",
+   "media_path": "GAME/dos/DIF2/",
+   "media": null
   },
   {
    "platform": "DOS",
@@ -1572,7 +1611,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   },
+   "engine_path": "engines/dos/pms.exe",
+   "media_path": "GAME/dos/PM2/",
+   "media": null
   },
   {
    "platform": "DOS",
@@ -1676,7 +1718,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   },
+   "engine_path": "engines/dos/pms.exe",
+   "media_path": "GAME/dos/PM/",
+   "media": null
   },
   {
    "platform": "DOS",
@@ -1783,7 +1828,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   },
+   "engine_path": "engines/dos/angel.exe",
+   "media_path": "GAME/dos/ANGEL/",
+   "media": null
   },
   {
    "platform": "DOS",
@@ -1893,7 +1941,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   },
+   "engine_path": "engines/dos/angel2.exe",
+   "media_path": "GAME/dos/ANGEL2/",
+   "media": null
   },
   {
    "platform": "DOS",
@@ -2001,7 +2052,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   },
+   "engine_path": "engines/dos/battleeu.exe",
+   "media_path": "GAME/dos/BATTLEEU/",
+   "media": null
   },
   {
    "platform": "DOS",
@@ -2108,7 +2162,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   },
+   "engine_path": "engines/dos/fd1.exe",
+   "media_path": "GAME/dos/FD/",
+   "media": null
   },
   {
    "platform": "DOS",
@@ -2212,7 +2269,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   },
+   "engine_path": "engines/dos/fd2.exe",
+   "media_path": "GAME/dos/FD2/",
+   "media": null
   },
   {
    "platform": "DOS",
@@ -2322,7 +2382,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   },
+   "engine_path": "engines/dos/pal1.exe",
+   "media_path": "GAME/dos/PAL/",
+   "media": null
   },
   {
    "platform": "DOS",
@@ -2429,7 +2492,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   },
+   "engine_path": "engines/dos/magic1.exe",
+   "media_path": "GAME/dos/MAGIC/",
+   "media": null
   },
   {
    "platform": "DOS",
@@ -2536,7 +2602,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   },
+   "engine_path": "engines/dos/magic2.exe",
+   "media_path": "GAME/dos/MAGIC2/",
+   "media": null
   },
   {
    "platform": "DOS",
@@ -2643,7 +2712,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   },
+   "engine_path": "engines/dos/uk.exe",
+   "media_path": "GAME/dos/UK/",
+   "media": null
   },
   {
    "platform": "DOS",
@@ -2750,7 +2822,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   },
+   "engine_path": "engines/dos/s4r3.exe",
+   "media_path": "GAME/dos/4R3/",
+   "media": null
   },
   {
    "platform": "DOS",
@@ -2856,7 +2931,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   },
+   "engine_path": "engines/dos/dks.exe",
+   "media_path": "GAME/dos/DKS/",
+   "media": null
   },
   {
    "platform": "DOS",
@@ -2964,7 +3042,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   },
+   "engine_path": "engines/dos/rs2.exe",
+   "media_path": "GAME/dos/RS2/",
+   "media": null
   },
   {
    "platform": "DOS",
@@ -3071,7 +3152,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   },
+   "engine_path": "engines/dos/snow.exe",
+   "media_path": "GAME/dos/SNOW/",
+   "media": null
   },
   {
    "platform": "DOS",
@@ -3179,7 +3263,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   },
+   "engine_path": "engines/dos/dawn.exe",
+   "media_path": "GAME/dos/DAWNRAID/",
+   "media": null
   },
   {
    "platform": "PC98",
@@ -3286,7 +3373,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   },
+   "engine_path": "engines/pc98/tmix.exe",
+   "media_path": "GAME/pc98/TMIX/",
+   "media": null
   },
   {
    "platform": "PC98",
@@ -3395,7 +3485,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   },
+   "engine_path": "engines/pc98/rusty.exe",
+   "media_path": "GAME/pc98/RUSTY/",
+   "media": null
   },
   {
    "platform": "PC98",
@@ -3504,527 +3597,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
-  },
-  {
-   "platform": "X68K",
-   "code": "DRACULA_X68K",
-   "title_cht": "惡魔城",
-   "year": 1993,
-   "variant": {
-    "key": "default",
-    "label": "預設版",
-    "note": "使用者自備磁碟映像；edition 差異未盤點，私人研究不散布資產"
    },
-   "status": "external",
-   "engine": {
-    "kind": "external",
-    "name": "neetan.exe",
-    "revision": null,
-    "revision_note": "neetandev/neetan fork（BSD-3，關 mt32/sc55）+ external MIDI WinMM，主線建置中；外部引擎模擬，非原生 recomp"
-   },
-   "identity": {
-    "detect_file": null,
-    "sha256": null,
-    "size_bytes": null,
-    "identity_status": "not_recorded",
-    "signature_check": "磁碟映像由使用者自備；hash 未記錄於 GameDB（私人盤點不入庫）"
-   },
-   "launch": {
-    "program": "engines\\neetan.exe",
-    "chain": [],
-    "working_dir": "GAME\\DRACULA_X68K\\",
-    "disc": {
-     "requirement": "floppy_image_required",
-     "note": "Disk 1 + Disk 2 磁碟映像（.dim 等）使用者自備，依檔名排序或 Info ini Disks= 指定"
-    },
-    "user_supplied_requirements": [
-     "使用者自備合法磁碟映像（Disk 1/Disk 2）",
-     "使用者自備 X68000 ROM（引擎需要時，依 neetan 文件）",
-     "SC-8850 或其他 WinMM MIDI 裝置（external MIDI 時）"
-    ]
-   },
-   "capabilities": {
-    "mouse_class": "unknown",
-    "mouse_note": "X68K 滑鼠模型未盤點，不得套 DOS INT33 分類",
-    "gamepad": {
-     "source": "unknown",
-     "note": "未盤點；依引擎 GUI/映射，逐款未查手冊"
-    },
-    "cheat": {
-     "status": "unknown",
-     "keys": [],
-     "note": "無 RetroDOS 式 F12 金手指；未定位"
-    },
-    "bezel": "not_synced",
-    "quicksave": "unknown",
-    "midi": {
-     "paths": [
-      "x68k_midi_ym3802",
-      "x68k_fm_ym2151"
-     ],
-     "status": "unknown",
-     "note": "規劃路徑 YM3802 -> WinMM -> SC-8850（--midi external --midi-device SC-8850）；引擎端實作與實機驗證待主線，未確認前不宣稱可用"
-    }
-   },
-   "validation": {
-    "overall": "intake",
-    "boot": "unknown",
-    "title": "unknown",
-    "gameplay": "unknown",
-    "battle": "unknown",
-    "save_load": "unknown",
-    "ending": "unknown",
-    "headless_frames": null,
-    "real_machine": "unverified",
-    "notes": [
-     "外部引擎整合中（intake 階段驗證狀態）；啟動器掃描/指令組裝已自測，引擎啟動與 MIDI 待主線實機確認",
-     "latency 未量測"
-    ]
-   },
-   "user_data": {
-    "separated": true,
-    "save_location": "saves\\DRACULA_X68K\\（預留，引擎實際路徑待定案）",
-    "settings_namespace": "DRACULA_X68K",
-    "cover_path_pattern": "Info\\DRACULA_X68K.jpg"
-   },
-   "hints": [],
-   "f1": {
-    "order": 201,
-    "include": true
-   },
-   "info": {
-    "title_en": null,
-    "title_original": "悪魔城ドラキュラ",
-    "genre_cht": "橫向捲軸動作",
-    "developer": "Konami",
-    "publisher": "Konami",
-    "players": "1人",
-    "desc_cht": "西蒙貝爾蒙特持鞭闖入惡魔城八大區塊擊敗德古拉的X68000專屬重製之作。",
-    "note": "X68000版1993-07-23（非1988街機/FC年）；無正式英文名",
-    "sources": [
-     "https://ja.wikipedia.org/wiki/%E6%82%AA%E9%AD%94%E5%9F%8E%E3%83%89%E3%83%A9%E3%82%AD%E3%83%A5%E3%83%A9_(X68000%E7%89%88)"
-    ],
-    "researched": "2026-12-15",
-    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
-  },
-  {
-   "platform": "X68K",
-   "code": "ABURNER2_X68K",
-   "title_cht": "After Burner II",
-   "year": 1989,
-   "variant": {
-    "key": "sasi_hdf",
-    "label": "SASI HDF 硬碟安裝版",
-    "note": "使用者自備 SASI .hdf 複本；私人研究不散布資產，原始映像不入庫"
-   },
-   "status": "external",
-   "engine": {
-    "kind": "external",
-    "name": "neetan.exe",
-    "revision": null,
-    "revision_note": "neetandev/neetan fork（BSD-3，關 mt32/sc55）+ external MIDI WinMM，主線建置中；外部引擎模擬，非原生 recomp"
-   },
-   "identity": {
-    "detect_file": null,
-    "sha256": null,
-    "size_bytes": null,
-    "identity_status": "not_recorded",
-    "signature_check": "HDF 由使用者自備；hash 未記錄於 GameDB（私人盤點報告另存，不入庫）"
-   },
-   "launch": {
-    "program": "engines\\neetan.exe",
-    "chain": [],
-    "working_dir": "GAME\\ABURNER2_X68K\\",
-    "disc": {
-     "requirement": "unknown",
-     "note": "純 HDD 開機：Disks=none + Hdd=After_Burner_2.hdf（SASI 10,441,728 bytes，256-byte sector，Machine=x68000）；不需要軟碟/CD，disc enum 無 hdf 選項故標 unknown 並在此註明"
-    },
-    "user_supplied_requirements": [
-     "使用者自備合法 SASI HDF 複本 After_Burner_2.hdf（10,441,728 bytes；先備份，write-through）",
-     "使用者自備原版 X68000 ROM 組（cgrom.dat 768KiB + IPL even/odd 各 64KiB；launcher 缺檔會明示不啟動）"
-    ]
-   },
-   "capabilities": {
-    "mouse_class": "unknown",
-    "mouse_note": "滑鼠類比移動為主要操作（loader 載入 mouse.x）；Info MouseCapture=on + 啟動器內建預設，引擎 --mouse-capture on 啟動自動捕捉，右Ctrl+M 釋放，點畫面再捕捉。X68K 滑鼠模型不套 DOS INT33 分類，故 unknown。數位搖桿/鍵盤不支援移動",
-    "gamepad": {
-     "source": "scan_verified",
-     "note": "數位搖桿不對應（公開資料+映像字串）；鍵盤只負責油門/暫停，確切鍵位待實測。Cyber Stick 類比協定未驗"
-    },
-    "cheat": {
-     "status": "unknown",
-     "keys": [],
-     "note": "無 RetroDOS 式 F12 金手指；未定位"
-    },
-    "bezel": "not_synced",
-    "quicksave": "unknown",
-    "midi": {
-     "paths": [
-      "x68k_fm_ym2151"
-     ],
-     "status": "not_supported",
-     "note": "原版 FM（YM2151）+ ADPCM，無 MIDI；Info MidiMode=off，SC-8850 不出聲屬正常。業餘 MIDI patch 不在此映像"
-    }
-   },
-   "validation": {
-    "overall": "intake",
-    "boot": "unknown",
-    "title": "unknown",
-    "gameplay": "unknown",
-    "battle": "unknown",
-    "save_load": "unknown",
-    "ending": "unknown",
-    "headless_frames": null,
-    "real_machine": "unverified",
-    "notes": [
-     "INTAKE 靜態盤點完成（~/workspace/x68k-afterburner/INTAKE.md）：可開機 Human68k SASI HDF，autoexec 自動進遊戲；未開機驗證",
-     "latency 未量測",
-     "2026-12-15 Chang 實機進遊戲但無按鍵可控制（滑鼠未捕捉）；已修啟動自動捕捉，待實機重驗移動/左鍵射擊"
-    ]
-   },
-   "user_data": {
-    "separated": true,
-    "save_location": "saves\\ABURNER2_X68K\\（預留；遊戲寫回 HDF 本身）",
-    "settings_namespace": "ABURNER2_X68K",
-    "cover_path_pattern": "Info\\ABURNER2_X68K.jpg"
-   },
-   "hints": [],
-   "f1": {
-    "order": 202,
-    "include": true
-   },
-   "info": {
-    "title_en": "After Burner",
-    "title_original": "アフターバーナー",
-    "genre_cht": "3D飛行射擊",
-    "developer": "Sega（原作）／マイコンソフト（X68K移植）",
-    "publisher": "電波新聞社",
-    "players": "1人",
-    "desc_cht": "駕駛F-14戰機在高速捲動的天空中以機砲與飛彈迎擊敵機群。",
-    "note": "X68000版1989-04-26，標題無II但內容為街機II",
-    "sources": [
-     "http://ja.wikipedia.org/wiki/アフターバーナー_(ゲーム)",
-     "https://en.wikipedia.org/wiki/After_Burner"
-    ],
-    "researched": "2026-12-15",
-    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
-  },
-  {
-   "platform": "X68K",
-   "code": "BUBBLE_BOBBLE_X68K",
-   "title_cht": "泡泡龍 Bubble Bobble",
-   "year": 1990,
-   "variant": {
-    "key": "sasi_hdf",
-    "label": "SASI HDF 硬碟安裝版",
-    "note": "使用者自備 SASI .hdf 複本；私人研究不散布資產，原始映像不入庫"
-   },
-   "status": "external",
-   "engine": {
-    "kind": "external",
-    "name": "neetan.exe",
-    "revision": null,
-    "revision_note": "neetandev/neetan fork（BSD-3，關 mt32/sc55）+ external MIDI WinMM，主線建置中；外部引擎模擬，非原生 recomp"
-   },
-   "identity": {
-    "detect_file": null,
-    "sha256": null,
-    "size_bytes": null,
-    "identity_status": "not_recorded",
-    "signature_check": "HDF 由使用者自備；hash 未記錄於 GameDB（私人盤點報告另存，不入庫）"
-   },
-   "launch": {
-    "program": "engines\\neetan.exe",
-    "chain": [],
-    "working_dir": "GAME\\BUBBLE_BOBBLE_X68K\\",
-    "disc": {
-     "requirement": "unknown",
-     "note": "純 HDD 開機：Disks=none + Hdd=Bubble_Bobble.HDF（SASI 10,441,728 bytes，256-byte sector，Machine=x68000）；不需要軟碟/CD，disc enum 無 hdf 選項故標 unknown 並在此註明"
-    },
-    "user_supplied_requirements": [
-     "使用者自備合法 SASI HDF 複本 Bubble_Bobble.HDF（10,441,728 bytes；先備份，write-through）",
-     "使用者自備原版 X68000 ROM 組（cgrom.dat 768KiB + IPL even/odd 各 64KiB；launcher 缺檔會明示不啟動）"
-    ]
-   },
-   "capabilities": {
-    "mouse_class": "none",
-    "mouse_note": "不需要滑鼠（主程式與驅動無滑鼠跡象）",
-    "gamepad": {
-     "source": "scan_verified",
-     "note": "雙人同時遊玩，主程式讀 PPI port A（1P）與 port B（2P）；第二支手把已接 port B（引擎實作，待實機驗）。隱藏模式需 OPT.1，Info 已開 VirtualKeyboard"
-    },
-    "cheat": {
-     "status": "unknown",
-     "keys": [],
-     "note": "無 RetroDOS 式 F12 金手指；未定位"
-    },
-    "bezel": "not_synced",
-    "quicksave": "unknown",
-    "midi": {
-     "paths": [
-      "x68k_fm_ym2151"
-     ],
-     "status": "not_supported",
-     "note": "原版 FM（YM2151）+ ADPCM（GMD-68K），無 MIDI；Info MidiMode=off，SC-8850 不出聲屬正常"
-    }
-   },
-   "validation": {
-    "overall": "intake",
-    "boot": "unknown",
-    "title": "unknown",
-    "gameplay": "unknown",
-    "battle": "unknown",
-    "save_load": "unknown",
-    "ending": "unknown",
-    "headless_frames": null,
-    "real_machine": "unverified",
-    "notes": [
-     "INTAKE 靜態盤點完成（~/workspace/x68k-bubblebobble/INTAKE.md）：可開機 Human68k SASI HDF，AUTOEXEC 自動進遊戲；config.sys 引用的 USKCG.SYS 缺檔，開機異常時第一嫌疑；未開機驗證",
-     "latency 未量測",
-     "BIOS 未齊（僅 cgrom + SUPER iplrom，三機型都開不了），未實際開機驗證"
-    ]
-   },
-   "user_data": {
-    "separated": true,
-    "save_location": "saves\\BUBBLE_BOBBLE_X68K\\（預留；遊戲寫回 HDF 本身）",
-    "settings_namespace": "BUBBLE_BOBBLE_X68K",
-    "cover_path_pattern": "Info\\BUBBLE_BOBBLE_X68K.jpg"
-   },
-   "hints": [],
-   "f1": {
-    "order": 203,
-    "include": true
-   },
-   "info": {
-    "title_en": "Bubble Bobble",
-    "title_original": "バブルボブル",
-    "genre_cht": "平台動作",
-    "developer": "Taito（原作）／マイコンソフト（X68K移植）",
-    "publisher": "電波新聞社",
-    "players": "1-2人",
-    "desc_cht": "兩隻泡泡龍吐泡困住敵人再踩破，在百層固定畫面關卡中一路向下救援。",
-    "note": "X68000版1990-03-09",
-    "sources": [
-     "http://ja.wikipedia.org/wiki/バブルボブル",
-     "https://en.wikipedia.org/wiki/Bubble_Bobble_(video_game)"
-    ],
-    "researched": "2026-12-15",
-    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
-  },
-  {
-   "platform": "X68K",
-   "code": "GAROU_SP_X68K",
-   "title_cht": "餓狼傳說 Special",
-   "year": 1994,
-   "variant": {
-    "key": "sasi_hdf",
-    "label": "SASI HDF 硬碟安裝版",
-    "note": "使用者自備 SASI .hdf 複本；私人研究不散布資產，原始映像不入庫"
-   },
-   "status": "external",
-   "engine": {
-    "kind": "external",
-    "name": "neetan.exe",
-    "revision": null,
-    "revision_note": "neetandev/neetan fork（BSD-3，關 mt32/sc55）+ external MIDI WinMM，主線建置中；外部引擎模擬，非原生 recomp"
-   },
-   "identity": {
-    "detect_file": null,
-    "sha256": null,
-    "size_bytes": null,
-    "identity_status": "not_recorded",
-    "signature_check": "HDF 由使用者自備；hash 未記錄於 GameDB（私人盤點報告另存，不入庫）"
-   },
-   "launch": {
-    "program": "engines\\neetan.exe",
-    "chain": [],
-    "working_dir": "GAME\\GAROU_SP_X68K\\",
-    "disc": {
-     "requirement": "unknown",
-     "note": "純 HDD 開機：Disks=none + Hdd=Garou_Densetsu_Special_2_efgc.hdf（SASI 20,748,288 bytes，256-byte sector，Machine=x68000）；不需要軟碟/CD，disc enum 無 hdf 選項故標 unknown 並在此註明"
-    },
-    "user_supplied_requirements": [
-     "使用者自備合法 SASI HDF 複本 Garou_Densetsu_Special_2_efgc.hdf（20,748,288 bytes；先備份，write-through）",
-     "使用者自備原版 X68000 ROM 組（cgrom.dat 768KiB + IPL even/odd 各 64KiB；launcher 缺檔會明示不啟動）",
-     "SC-8850 或其他 WinMM MIDI 裝置（external MIDI，遊戲內選 SC-55）"
-    ]
-   },
-   "capabilities": {
-    "mouse_class": "none",
-    "mouse_note": "遊戲本體不需要滑鼠（僅安裝器使用）",
-    "gamepad": {
-     "source": "scan_verified",
-     "note": "4 鍵格鬥，支援 MD 6 鍵手把（要轉接器）；Info Joypad=md6 已實作 PPI 分頁協定，雙人第二支手把走 port B，待實機驗。2 鍵長短按強弱 fallback 待實機驗，鍵盤對應未查到手冊定義不假設"
-    },
-    "cheat": {
-     "status": "unknown",
-     "keys": [],
-     "note": "無 RetroDOS 式 F12 金手指；未定位"
-    },
-    "bezel": "not_synced",
-    "quicksave": "unknown",
-    "midi": {
-     "paths": [
-      "x68k_midi_ym3802",
-      "x68k_fm_ym2151"
-     ],
-     "status": "implemented_unverified",
-     "note": "MT-32/SC-55 雙支援，SC-8850 選遊戲內 SC-55（GS）；Info MidiMode=external + MidiDevice=SC-8850。FM/ADPCM 語音並存。實機未驗（BIOS 未齊）"
-    }
-   },
-   "validation": {
-    "overall": "intake",
-    "boot": "unknown",
-    "title": "unknown",
-    "gameplay": "unknown",
-    "battle": "unknown",
-    "save_load": "unknown",
-    "ending": "unknown",
-    "headless_frames": null,
-    "real_machine": "unverified",
-    "notes": [
-     "INTAKE 靜態盤點完成（~/workspace/x68k-garou/INTAKE.md）：20MB SASI 可開機 HDF，autoexec 自動進 gsp，ZMUSIC MIDI 已啟用；未開機驗證",
-     "latency 未量測",
-     "BIOS 未齊（僅 cgrom + SUPER iplrom，三機型都開不了），未實際開機驗證"
-    ]
-   },
-   "user_data": {
-    "separated": true,
-    "save_location": "saves\\GAROU_SP_X68K\\（預留；遊戲寫回 HDF 本身）",
-    "settings_namespace": "GAROU_SP_X68K",
-    "cover_path_pattern": "Info\\GAROU_SP_X68K.jpg"
-   },
-   "hints": [],
-   "f1": {
-    "order": 204,
-    "include": true
-   },
-   "info": {
-    "title_en": "Fatal Fury Special",
-    "title_original": "餓狼伝説SPECIAL",
-    "genre_cht": "對戰格鬥",
-    "developer": "SNK（原作）／魔法株式會社（X68K版）",
-    "publisher": "魔法株式會社",
-    "players": "1-2人",
-    "desc_cht": "以餓狼傳說2為基礎擴充陣容與平衡的決定版，保留前後雙線移動的對戰系統。",
-    "note": "X68000版1994-07-28",
-    "sources": [
-     "https://ja.wikipedia.org/wiki/%E9%A4%93%E7%8B%BC%E4%BC%9D%E8%AA%AC",
-     "http://gyusyabu.ddo.jp/MP3/1994/GSP1.html"
-    ],
-    "researched": "2026-12-15",
-    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
-  },
-  {
-   "platform": "X68K",
-   "code": "SF2CE_X68K",
-   "title_cht": "快打旋風II' Champion Edition",
-   "year": 1993,
-   "variant": {
-    "key": "sasi_hdf",
-    "label": "SASI HDF 硬碟安裝版",
-    "note": "使用者自備 SASI .hdf 複本；私人研究不散布資產，原始映像不入庫"
-   },
-   "status": "external",
-   "engine": {
-    "kind": "external",
-    "name": "neetan.exe",
-    "revision": null,
-    "revision_note": "neetandev/neetan fork（BSD-3，關 mt32/sc55）+ external MIDI WinMM，主線建置中；外部引擎模擬，非原生 recomp"
-   },
-   "identity": {
-    "detect_file": null,
-    "sha256": null,
-    "size_bytes": null,
-    "identity_status": "not_recorded",
-    "signature_check": "HDF 由使用者自備；hash 未記錄於 GameDB（私人盤點報告另存，不入庫）"
-   },
-   "launch": {
-    "program": "engines\\neetan.exe",
-    "chain": [],
-    "working_dir": "GAME\\SF2CE_X68K\\",
-    "disc": {
-     "requirement": "unknown",
-     "note": "純 HDD 開機：Disks=none + Hdd=STREET_FIGHTER_2_CHAMPION_EDITION.HDF（SASI 10,441,728 bytes，256-byte sector，Machine=x68000）；不需要軟碟/CD，disc enum 無 hdf 選項故標 unknown 並在此註明"
-    },
-    "user_supplied_requirements": [
-     "使用者自備合法 SASI HDF 複本 STREET_FIGHTER_2_CHAMPION_EDITION.HDF（10,441,728 bytes；先備份，write-through）",
-     "使用者自備原版 X68000 ROM 組（cgrom.dat 768KiB + IPL even/odd 各 64KiB；launcher 缺檔會明示不啟動）",
-     "SC-8850 或其他 WinMM MIDI 裝置（external MIDI，GM Level 1，遊戲內選 MIDI）"
-    ]
-   },
-   "capabilities": {
-    "mouse_class": "none",
-    "mouse_note": "遊戲本體不需要滑鼠",
-    "gamepad": {
-     "source": "scan_verified",
-     "note": "6 鍵格鬥；原版附 CPS 轉接器（官方協定未實作），另非公式支援チェルノブ轉接器 MD 6 鍵，Info Joypad=md6 已實作 PPI 分頁協定，雙人第二支手把走 port B，待實機驗。弱中強拳腳落點待實機 CONFIG 確認，不先猜"
-    },
-    "cheat": {
-     "status": "unknown",
-     "keys": [],
-     "note": "無 RetroDOS 式 F12 金手指；未定位"
-    },
-    "bezel": "not_synced",
-    "quicksave": "unknown",
-    "midi": {
-     "paths": [
-      "x68k_midi_ym3802",
-      "x68k_fm_ym2151"
-     ],
-     "status": "implemented_unverified",
-     "note": "GM Level 1（映像內 GM.BLK + M3/SEQSTD 標準 MIDI sequencer；FM 版 FM.BLK 並存），SC-8850 以 GS/GM 出聲；Info MidiMode=external + MidiDevice=SC-8850。實機未驗（BIOS 未齊）"
-    }
-   },
-   "validation": {
-    "overall": "intake",
-    "boot": "unknown",
-    "title": "unknown",
-    "gameplay": "unknown",
-    "battle": "unknown",
-    "save_load": "unknown",
-    "ending": "unknown",
-    "headless_frames": null,
-    "real_machine": "unverified",
-    "notes": [
-     "INTAKE 靜態盤點完成（~/workspace/x68k-sf2ce/INTAKE.md）：10MB SASI 可開機 HDF，autoexec 自動進 StreetFighter2\\!START.bat，M3 MIDI sequencer 已啟用；未開機驗證",
-     "config.sys 引用 \\SYS\\FILOP.X、USKCG.SYS、FLOAT2.X 但根目錄無 SYS 目錄，開機異常時第一嫌疑",
-     "latency 未量測",
-     "BIOS 未齊（原版 IPL even/odd 或 SUPER/XVI SCSI ROM 缺），未實際開機驗證"
-    ]
-   },
-   "user_data": {
-    "separated": true,
-    "save_location": "saves\\SF2CE_X68K\\（預留；遊戲寫回 HDF 本身）",
-    "settings_namespace": "SF2CE_X68K",
-    "cover_path_pattern": "Info\\SF2CE_X68K.jpg"
-   },
-   "hints": [],
-   "f1": {
-    "order": 205,
-    "include": true
-   },
-   "info": {
-    "title_en": "Street Fighter II: Champion Edition",
-    "title_original": "ストリートファイターII'",
-    "genre_cht": "對戰格鬥",
-    "developer": "Capcom",
-    "publisher": "Capcom",
-    "players": "1-2人",
-    "desc_cht": "四天王開放使用並可同角色對戰的二代強化版，X68000版支援六鈕搖桿。",
-    "note": "X68000版1993-11-26",
-    "sources": [
-     "https://ja.wikipedia.org/wiki/%E3%82%B9%E3%83%88%E3%83%AA%E3%83%BC%E3%83%88%E3%83%95%E3%82%A1%E3%82%A4%E3%82%BF%E3%83%BCII%27",
-     "https://en.wikipedia.org/wiki/Street_Fighter_II:_Champion_Edition"
-    ],
-    "researched": "2026-12-15",
-    "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   "engine_path": "engines/pc98/koukai2.exe",
+   "media_path": "GAME/pc98/KOUKAI2/",
+   "media": null
   },
   {
    "platform": "DOS",
@@ -4129,7 +3705,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   },
+   "engine_path": "engines/dos/sango2.exe",
+   "media_path": "GAME/dos/SANGO2/",
+   "media": null
   },
   {
    "platform": "DOS",
@@ -4238,7 +3817,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   },
+   "engine_path": "engines/dos/koukai.exe",
+   "media_path": "GAME/dos/KOUKAI/",
+   "media": null
   },
   {
    "platform": "DOS",
@@ -4346,7 +3928,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   },
+   "engine_path": "engines/dos/san3.exe",
+   "media_path": "GAME/dos/SAN3/",
+   "media": null
   },
   {
    "platform": "DOS",
@@ -4455,7 +4040,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   },
+   "engine_path": "engines/dos/san4pk.exe",
+   "media_path": "GAME/dos/SAN4PK/",
+   "media": null
   },
   {
    "platform": "DOS",
@@ -4560,7 +4148,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   },
+   "engine_path": "engines/dos/etin.exe",
+   "media_path": "GAME/dos/ETIN/",
+   "media": null
   },
   {
    "platform": "PC98",
@@ -4668,7 +4259,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   },
+   "engine_path": "engines/pc98/koukai1.exe",
+   "media_path": "GAME/pc98/KOUKAI1/",
+   "media": null
   },
   {
    "platform": "PC98",
@@ -4772,7 +4366,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先（wiki對早期DOS遊戲幾乎無條目，改用巴哈ACG/哈啦板/小屋），其次維基百科/官方；只取事實，簡介自寫"
-   }
+   },
+   "engine_path": "engines/pc98/pm2.exe",
+   "media_path": "GAME/pc98/PM2/",
+   "media": null
   },
   {
    "platform": "PC98",
@@ -4879,7 +4476,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先，其次維基百科/官方；只取事實，簡介自寫；intake 報告 2026-12-15"
-   }
+   },
+   "engine_path": "engines/pc98/pd2d.exe",
+   "media_path": "GAME/pc98/PD2D/",
+   "media": null
   },
   {
    "platform": "PC98",
@@ -4990,7 +4590,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先，其次維基百科/官方；只取事實，簡介自寫；intake 報告 2026-12-15"
-   }
+   },
+   "engine_path": "engines/pc98/taikou2.exe",
+   "media_path": "GAME/pc98/TAIKOU2/",
+   "media": null
   },
   {
    "platform": "PC98",
@@ -5094,7 +4697,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先，其次維基百科/官方；只取事實，簡介自寫；intake 報告 2026-12-15"
-   }
+   },
+   "engine_path": "engines/pc98/tek.exe",
+   "media_path": "GAME/pc98/TEK/",
+   "media": null
   },
   {
    "platform": "PC98",
@@ -5203,7 +4809,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先，其次維基百科/官方；只取事實，簡介自寫；intake 報告 2026-12-15"
-   }
+   },
+   "engine_path": null,
+   "media_path": "GAME/pc98/KOURYUUKI/",
+   "media": null
   },
   {
    "platform": "PC98",
@@ -5312,7 +4921,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先，其次維基百科/官方；只取事實，簡介自寫；intake 報告 2026-12-15"
-   }
+   },
+   "engine_path": "engines/pc98/liberty.exe",
+   "media_path": "GAME/pc98/LIBERTY/",
+   "media": null
   },
   {
    "platform": "PC98",
@@ -5326,10 +4938,8 @@
    },
    "status": "intake",
    "engine": {
-    "kind": "none_yet",
-    "name": null,
-    "revision": null,
-    "revision_note": "intake 完整未損壞，引擎未就緒，選單誠實標未就緒"
+    "kind": "native_recomp",
+    "name": "bandit.exe"
    },
    "identity": {
     "detect_file": "MAIN.EXE",
@@ -5418,7 +5028,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先，其次維基百科/官方；只取事實，簡介自寫；intake 報告 2026-12-15"
-   }
+   },
+   "engine_path": "engines/pc98/bandit.exe",
+   "media_path": "GAME/pc98/BANDIT/",
+   "media": null
   },
   {
    "platform": "PC98",
@@ -5430,12 +5043,10 @@
     "label": "預設版",
     "note": "edition 差異未盤點"
    },
-   "status": "intake",
+   "status": "active",
    "engine": {
-    "kind": "none_yet",
-    "name": null,
-    "revision": null,
-    "revision_note": "intake 完整未損壞，引擎未就緒，選單誠實標未就緒"
+    "kind": "native_recomp",
+    "name": "khan.exe"
    },
    "identity": {
     "detect_file": "MAIN.EXE",
@@ -5522,7 +5133,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先，其次維基百科/官方；只取事實，簡介自寫；intake 報告 2026-12-15"
-   }
+   },
+   "engine_path": "engines/pc98/khan.exe",
+   "media_path": "GAME/pc98/KHAN/",
+   "media": null
   },
   {
    "platform": "PC98",
@@ -5536,10 +5150,8 @@
    },
    "status": "intake",
    "engine": {
-    "kind": "none_yet",
-    "name": null,
-    "revision": null,
-    "revision_note": "intake 完整未損壞，引擎未就緒，選單誠實標未就緒"
+    "kind": "native_recomp",
+    "name": "san.exe"
    },
    "identity": {
     "detect_file": "SANMAIN.EXE",
@@ -5628,7 +5240,10 @@
     ],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先，其次維基百科/官方；只取事實，簡介自寫；intake 報告 2026-12-15"
-   }
+   },
+   "engine_path": "engines/pc98/san.exe",
+   "media_path": "GAME/pc98/SAN/",
+   "media": null
   },
   {
    "platform": "PC98",
@@ -5642,10 +5257,8 @@
    },
    "status": "intake",
    "engine": {
-    "kind": "none_yet",
-    "name": null,
-    "revision": null,
-    "revision_note": "intake 完整未損壞，引擎未就緒，選單誠實標未就緒"
+    "kind": "native_recomp",
+    "name": "macross.exe"
    },
    "identity": {
     "detect_file": "SKULL_CD.EXE",
@@ -5731,7 +5344,10 @@
     "sources": [],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先，其次維基百科/官方；只取事實，簡介自寫；intake 報告 2026-12-15"
-   }
+   },
+   "engine_path": "engines/pc98/macross.exe",
+   "media_path": "GAME/pc98/MACROSS/",
+   "media": null
   },
   {
    "platform": "PC98",
@@ -5830,7 +5446,66 @@
     "sources": [],
     "researched": "2026-12-15",
     "source_policy": "巴哈姆特優先，其次維基百科/官方；只取事實，簡介自寫；intake 報告 2026-12-15"
-   }
+   },
+   "engine_path": null,
+   "media_path": "GAME/pc98/MAHJONG/",
+   "media": null
+  },
+  {
+   "platform": "DOS",
+   "code": "TOUGH",
+   "title_cht": "格鬥悍將",
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "tough.exe"
+   },
+   "identity": {
+    "detect_file": "TOUGH.EXE"
+   },
+   "launch": {
+    "program": "TOUGH.EXE",
+    "working_dir": "GAME\\TOUGH\\"
+   },
+   "capabilities": {
+    "midi": {
+     "paths": [
+      "GM"
+     ],
+     "status": "profile"
+    }
+   },
+   "engine_path": "engines/dos/tough.exe",
+   "media_path": "GAME/dos/TOUGH/",
+   "media": null
+  },
+  {
+   "platform": "DOS",
+   "code": "LEGEND",
+   "title_cht": "金庸群俠傳",
+   "status": "active",
+   "engine": {
+    "kind": "native_recomp",
+    "name": "legend.bat"
+   },
+   "identity": {
+    "detect_file": "Z.COM"
+   },
+   "launch": {
+    "program": "Z.COM",
+    "working_dir": "GAME\\LEGEND\\"
+   },
+   "capabilities": {
+    "midi": {
+     "paths": [
+      "GM"
+     ],
+     "status": "profile"
+    }
+   },
+   "engine_path": "engines/dos/legend.bat",
+   "media_path": "GAME/dos/LEGEND/",
+   "media": null
   }
  ]
 }

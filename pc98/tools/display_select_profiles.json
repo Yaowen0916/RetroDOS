@@ -1,0 +1,49 @@
+{
+  "_comment": "PC-98 display-select common component profiles (2026-12-15). Coordinates are guest 640x400 pixels measured from real headless frames. Add a future KOEI title by adding one entry: entry/binary paths, analog/lcd click centres, and the expected next milestone. No game assets in this file.",
+  "LIBERTY": {
+    "title": "独立戦争 Liberty or Death (KOEI PC-98)",
+    "binary": "src/liberty-src/liberty_headless",
+    "entry": "game/LIBERTY/LIBERTY/LIBERTY.COM",
+    "mouse_api": "koei",
+    "analog": [
+      320,
+      200
+    ],
+    "lcd": [
+      320,
+      232
+    ],
+    "display_frame": 235,
+    "click_frame": 600,
+    "next_milestone": "MAIN main menu (どれにしますか? / 最初からゲームを始める ...)",
+    "log_markers": []
+  },
+  "TAIKOU2": {
+    "title": "太閤立志伝II (KOEI PC-98)",
+    "binary": "src/taikou2-src/taikou2_headless",
+    "entry": "game/TAIKOU2/TAIKOU2/TAIKOU2.COM",
+    "mouse_api": "ms-auto",
+    "analog": [
+      320,
+      220
+    ],
+    "lcd": [
+      320,
+      244
+    ],
+    "display_frame": 27,
+    "click_frame": 600,
+    "next_milestone": "BGM volume select (BGMの音量を選択して下さい / 標準・小・決定)",
+    "log_markers": [
+      "mouse-api: ms"
+    ],
+    "followup_clicks": [
+      [
+        1200,
+        320,
+        256
+      ]
+    ],
+    "followup_note": "click 決定 (320,256) at frame 1200; PREOPEN should exit and OPEN.EXE follow"
+  }
+}

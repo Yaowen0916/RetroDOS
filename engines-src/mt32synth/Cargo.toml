@@ -1,0 +1,11 @@
+[package]
+name = "mt32synth"
+version = "0.1.0"
+edition = "2021"
+license = "LGPL-2.1-or-later"
+description = "MT-32 synth bridge for RetroDOS: MIDI bytes on stdin -> munt synthesis -> waveOut/WAV. ROMs are player-supplied."
+
+[dependencies]
+munt_oxide = { path = "/home/hatch/workspace/retrox68k/engine-src/crates/munt_oxide" }
+
+[workspace]

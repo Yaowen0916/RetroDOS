@@ -1,0 +1,1070 @@
+/* PC-98 hardware model (prototype).
+ * - Time: emulated nanoseconds = executed instructions (counted by the generated code) / RUSTY_CYCLES instructions
+ *   per millisecond (default 12000, as the DOSBox-X configuration) + idle time of emulated BIOS waits. Events
+ *   (vsync, PIT, OPNA timers, interrupts) are checked in rt_poll (backward jumps, GDC status reads).
+ *   RUSTY_FAST=1 runs as fast as possible; otherwise the time is held to the wall clock: the runtime sleeps when it
+ *   is ahead; when it is far behind, the wall clock reference moves (emulated time never jumps, so replays stay exact).
+ * - Vsync: 56.42 Hz, GDC status bits 20h (vblank) and 40h (hblank), IRQ 2 (INT 0Ah) re-armed with OUT 64h.
+ * - PIC: master (00h/02h) and slave (08h/0Ah), masks, in-service bits, non-specific and specific EOI. IRQ n goes to
+ *   INT 08h+n (master) or INT 10h+n-8 (slave) when IF is set; interrupts are delivered by rt_poll.
+ * - PIT (71h/77h) channel 0, modes 0 and 2/3, clock 2.4576 MHz (system port 42h = 94h): IRQ 0.
+ * - EGC (RUSTY_EGC=0 for a machine without it): BIOS work byte 0000:054D bit 6, then JO.EXE loads GRPEGC.COM.
+ * - Sound (RUSTY_SOUND = 86 / opna / 26k / none): port A460h, OPNA at 188h-18Eh (sound.cpp, IRQ 12) for 86/opna;
+ *   26k and none only answer the detection. System port 31h and the BIOS bytes at FD80:0002.
+ * - Keys (input.c): host keys, RUSTY_KEYS="frame:code[:frames],..." (PC-98 key code in hex, default 10 frames),
+ *   RUSTY_ENTER_AT=<frame> (RETURN), and the replay of a recording (RUSTY_LOAD, F5 saves, F9 loads,
+ *   RUSTY_SAVE_AT=<frame> saves without a window). RUSTY_MAX_FRAMES stops the program. RUSTY_TRACE_IRQ=1 logs the interrupt counts at exit.
+ * - Host pause (P key / gamepad Back-Select, display.c): a press freezes the machine at the frame boundary
+ *   (pause_loop below; emulated time, sound and interrupts stop, PAUSE is shown) and the next press resumes
+ *   with the wall clock reference reset, so nothing fast-forwards to catch up. ESC is not intercepted: it
+ *   goes to the game as a synthetic tap (send_esc_tap), for TMix's own pause/save menu and Rusty's own
+ *   pause, without the host PAUSE overlay on top of the game's menu.
+ *   The pause is host-only and not recorded: the emulated timeline does not change. Game keys pressed while
+ *   paused are swallowed (releases pass, so nothing sticks). Test hooks: RUSTY_PAUSE_AT=<frame>[:<ms>]
+ *   pauses at a frame and resumes after the given wall time (default 1000 ms), RUSTY_ESC_AT=<frame>[,...]
+ *   sends the ESC tap at those frames. */
+#include "rt.h"
+#include "mpu_pc98.h"
+#include "sound.h"
+
+#include <stddef.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#include <unistd.h>
+
+#define FRAME_RATE 56.4206
+#define LINES_PER_FRAME 440
+#define PIT_CLOCK 2457600
+#define NEVER INT64_MAX
+#define SOUND_IRQ 12
+
+enum SoundBoard { BOARD_NONE, BOARD_26K, BOARD_OPNA, BOARD_86 };
+
+static enum SoundBoard board = BOARD_86;
+static uint8_t board86_mask;
+static uint8_t opn_address[2];
+static uint8_t dip_switch_31 = 0x80;
+static uint8_t joy_strobe;
+static long frames_delivered;
+/* PC-98 bus mouse: 8255 PPI at 7FD9h (port A) / 7FDBh (B) / 7FDDh (C) /
+ * 7FDFh (control) + BFDBh timer. Port A read: bits 7/6/5 = left/middle/
+ * right buttons (active low), bit 4 = 1, bits 3-0 = counter nibble chosen
+ * by port C: bit 6 SXY (0 = X, 1 = Y), bit 5 SHL (0 = low, 1 = high).
+ * Port C bit 7 HC: with HC=0 port A shows the live cumulative 8-bit X/Y
+ * counters; HC rising edge copies them to the read buffer and clears the
+ * counters, and with HC=1 port A shows that buffer. PM2's IRQ13 handler
+ * reads live with strobes 00h/20h/40h/60h and differences successive
+ * readings; a textbook driver pulses HC and reads the buffer with
+ * 80h/A0h/C0h/F0h. Both work on this model. Bit 4 INT: 0 enables the
+ * mouse timer
+ * interrupt (IRQ13 = slave IRQ5 = INT 15h), 1 disables it. BFDBh bits 1-0
+ * select the timer period 8.33/16.67/33.33/66.67 ms (120/60/30/15 Hz).
+ * PM2 init is 7FDFh = 08h (INT on) / 90h (mode set: A in, C upper out) /
+ * 0Fh (HC latch) / 08h, BFDBh = 02h (30 Hz): it samples in its IRQ13
+ * handler, so the timer interrupt is part of the model, not an extra.
+ * Legacy TMix/Rusty never write 7FDFh: they write whole-byte strobes to
+ * 7FDDh (00h buttons, 80h/A0h X low/high, C0h/F0h Y low/high, i.e. HC +
+ * SXY/SHL) and read directions as +-1 nibbles from the arrow keys. That
+ * path is kept byte-identical until a control-port write switches the
+ * model to bus-mouse mode (mouse_bus_mode), which also arms IRQ13. */
+static int mouse_bus_mode;
+static uint8_t mouse_port_b, mouse_port_c, mouse_timer_div;
+static int mouse_latch_x, mouse_latch_y; /* HC read buffer, -128..127 */
+static int mouse_counter_x, mouse_counter_y; /* live cumulative counters */
+static int64_t mouse_irq_next_ns;        /* 0 = timer not armed yet */
+static long mouse_irq_count;
+static int mouse_trace = -1, mouse_trace_left;
+
+int mouse_8255_active(void)
+{
+    return mouse_bus_mode;
+}
+
+static void mouse_trace_op(const char *what, uint16_t port, uint8_t value)
+{
+    if (mouse_trace < 0) {
+        mouse_trace = getenv("RETRO_TRACE_8255") != 0;
+        mouse_trace_left = 600;
+    }
+    if (mouse_trace && mouse_trace_left > 0) {
+        mouse_trace_left--;
+        rt_log("8255 %s %04xh %02xh (C=%02xh latch %d,%d frame %ld)",
+               what, port, value, mouse_port_c, mouse_latch_x, mouse_latch_y,
+               frames_delivered);
+    }
+}
+
+static int clamp_delta(int v)
+{
+    return v < -128 ? -128 : v > 127 ? 127 : v;
+}
+
+/* Drain the host delta queue (bios.c) into the live counters. Called on
+ * every port A read and HC edge, so a reading always includes all host
+ * motion up to that moment. */
+static void mouse_counter_sync(void)
+{
+    int dx, dy;
+    mouse_take_delta(&dx, &dy);
+    mouse_counter_x += dx;
+    mouse_counter_y += dy;
+}
+
+/* Port C output change (whole-byte write or BSR): HC rising edge copies
+ * the live counters to the read buffer and clears them (overflow past the
+ * 8-bit buffer stays in the counter, so fast motion is not lost). */
+static void mouse_port_c_write(uint8_t value)
+{
+    int hc_was = (mouse_port_c & 0x80) != 0;
+    mouse_port_c = value;
+    if (!hc_was && (value & 0x80)) {
+        mouse_counter_sync();
+        mouse_latch_x = clamp_delta(mouse_counter_x);
+        mouse_latch_y = clamp_delta(mouse_counter_y);
+        mouse_counter_x -= mouse_latch_x;
+        mouse_counter_y -= mouse_latch_y;
+    }
+}
+
+static int64_t mouse_irq_period_ns(void)
+{
+    static const int64_t period[4] = {8333333, 16666667, 33333333, 66666667};
+    return period[mouse_timer_div & 3];
+}
+/* DOS/BIOS leaves the slave cascade (master IRQ7) unmasked; drivers such as
+ * FMDRV only unmask their own slave bit (IRQ12 -> slave mask EFh) and assume
+ * the cascade is open. Starting at FFh left IRQ12 pending forever, so the FM
+ * timer handler (INT 14h) never ran and music progress stayed at zero. */
+static uint8_t master_mask = 0x7F;
+static uint8_t slave_mask = 0xFF;
+static uint16_t irq_pending;
+static uint16_t irq_in_service;
+static unsigned sound_edges;
+static int vsync_armed;
+static long last_frame;
+static int fast_mode;
+static long cycles = 12000;
+static int64_t idle_ns;
+static double ns_per_instruction;
+uint64_t rt_next_check_icount;
+int rt_interrupt_waiting;
+static long poll_count;
+static int64_t now_ns;
+static int64_t frame_ns;
+static int64_t wall_start_ns;
+static int live_window;
+static long save_at = -1;
+static long max_frames = -1;
+static int paused;
+static int esc_pending;
+static int64_t pause_deadline_wall_ns;
+static int esc_tap_active;
+static int esc_tap_seen_at_send;
+static long esc_tap_frame;
+static long pause_at_frame = -1;
+static long pause_at_ms = 1000;
+static int pause_at_done;
+static long esc_at_frames[8];
+static int esc_at_count;
+static int esc_at_next;
+#define ESC_TAP_TIMEOUT_FRAMES 30
+static long irq_counts[16];
+static int64_t pit_due_ns = -1;
+static long late_counts[6];
+static int64_t late_max;
+
+typedef struct {
+    int mode;
+    int access;
+    int low_next;
+    uint16_t reload;
+    int64_t period_ns;
+    int64_t next_ns;
+    int read_low_next;
+    uint16_t latched;
+} PitChannel;
+
+static PitChannel pit;
+
+static int64_t wall_ns(void)
+{
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return (int64_t)t.tv_sec * 1000000000LL + t.tv_nsec;
+}
+
+static long current_frame(void)
+{
+    return (long)(now_ns / frame_ns);
+}
+
+long pc98_frame(void)
+{
+    return frames_delivered;
+}
+
+int pc98_key_pressed(uint8_t code)
+{
+    return display_key_down(code);
+}
+
+void pc98_host_key(uint8_t code, int down)
+{
+    /* Game keys pressed while paused are swallowed; releases pass so a key held before the pause
+     * does not stick. A key pressed during the pause and still held at the resume is not seen
+     * until it is pressed again. */
+    if (paused && down) return;
+    input_host_key(current_frame(), code, down);
+}
+
+void pc98_toggle_godmode(void)
+{
+    input_host_special(current_frame(), 0xF0);
+}
+
+void pc98_mp_max(void)
+{
+    input_host_special(current_frame(), 0xF1);
+}
+
+void pc98_stage_clear(void)
+{
+    input_host_special(current_frame(), 0xF2);
+}
+
+void pc98_speed_reset(void)
+{
+    input_host_special(current_frame(), 0xF3);
+}
+
+static void set_paused(int on)
+{
+    if (paused == on) return;
+    paused = on;
+    display_set_pause(on);
+    rt_log("pause %s at frame %ld", on ? "on" : "off", current_frame());
+    if (!on) {
+        pause_deadline_wall_ns = 0;
+        /* Resume from here: the wall clock reference moves, so the game does not fast-forward
+         * to catch up the paused time (keep_to_wall_clock would also recover, this is exact). */
+        wall_start_ns = wall_ns() - now_ns;
+    }
+}
+
+/* ESC for the game, sent as a tap however long the host key is held. It is released in rt_poll_events
+ * as soon as the game has read it (cheats_esc_seen), because TMix's pause/save menu exits while ESC is
+ * still held (holding ESC only flickers its black frame) and Rusty's handle_pause waits for the release. */
+static void send_esc_tap(Cpu *c)
+{
+    set_paused(0);
+    esc_tap_active = 1;
+    esc_tap_frame = current_frame();
+    esc_tap_seen_at_send = cheats_esc_seen(c);
+    input_host_key(current_frame(), 0x00, 1);
+    rt_log("pause: ESC sent to the game at frame %ld", current_frame());
+}
+
+/* The host pause key (P / gamepad Back-Select): each press toggles, the release does nothing. */
+void pc98_pause_key(int down)
+{
+    if (down) set_paused(!paused);
+}
+
+/* The ESC key: the game's own pause/save menu, as a synthetic tap (send_esc_tap, from rt_poll_events
+ * where the Cpu is at hand). While the host pause is on, ESC is swallowed like the other game keys;
+ * P resumes first. The release does nothing: the tap releases itself once the game has read it. */
+void pc98_esc_key(int down)
+{
+    if (down && !paused) esc_pending = 1;
+}
+
+/* While paused the machine is frozen inside rt_poll_events: no instructions run, so emulated time,
+ * the PIT, vsync and sound do not advance (the queued audio plays out, then silence). Only host
+ * events are polled: the resume press, quit, F8 and friends. */
+static void pause_loop(Cpu *c)
+{
+    (void)c;
+    while (paused) {
+        display_frame();
+        if (!paused) break;
+        int64_t now = wall_ns();
+        if (pause_deadline_wall_ns && now >= pause_deadline_wall_ns) {
+            rt_log("pause: RUSTY_PAUSE_AT time up, resume");
+            set_paused(0);
+            break;
+        }
+        usleep(5000);
+    }
+}
+
+/* Time spent in emulated system code (DOS calls) that the real machine would run as instructions. */
+void pc98_charge_us(Cpu *c, double microseconds)
+{
+    c->icount += (uint64_t)(microseconds * (double)cycles / 1000.0);
+}
+
+double pc98_time_ms(void)
+{
+    return (double)now_ns / 1e6;
+}
+
+long long pc98_clock_seconds(void)
+{
+    return input_base_time() + now_ns / 1000000000;
+}
+
+static int opna_enabled(void)
+{
+    /* The YM2608 registers are always accessible once an 86/OPNA board is installed.
+     * The A460h mask bits do not gate register access on real hardware: PMDB2 4.7a
+     * writes 0x40 to A460h during board detection, which used to clear this flag and
+     * made the status read return 0x00 and the extended registers 0xFF, so PMDB2
+     * concluded "no board" (INT 60h AH=09h returned AL=0xFF) and the game never
+     * played music. Rusty's older drivers write 0x41, which is why Rusty worked. */
+    return board == BOARD_OPNA || board == BOARD_86;
+}
+
+static int chip_emulated(void)
+{
+    return board == BOARD_OPNA || board == BOARD_86;
+}
+
+static void report_interrupts(void)
+{
+    for (int irq = 0; irq < 16; irq++) {
+        if (irq_counts[irq]) rt_log("IRQ %d: %ld interrupts", irq, irq_counts[irq]);
+    }
+    rt_log("frames: %ld", frames_delivered);
+    rt_log("IRQ 0 lateness: <5us %ld, <20us %ld, <50us %ld, <100us %ld, <500us %ld, more %ld, max %lld us", late_counts[0],
+           late_counts[1], late_counts[2], late_counts[3], late_counts[4], late_counts[5], (long long)(late_max / 1000));
+    rt_log("PIC: pending %04x, in service %04x, masks %02x/%02x", irq_pending, irq_in_service, master_mask,
+           slave_mask);
+}
+
+void pc98_init(Cpu *c)
+{
+    const char *setting = getenv("RUSTY_SOUND");
+    if (setting) {
+        if (strcmp(setting, "none") == 0) board = BOARD_NONE;
+        else if (strcmp(setting, "26k") == 0) board = BOARD_26K;
+        else if (strcmp(setting, "opna") == 0) board = BOARD_OPNA;
+        else board = BOARD_86;
+    }
+    fast_mode = getenv("RUSTY_FAST") != 0;
+    if (getenv("RUSTY_CYCLES")) cycles = atol(getenv("RUSTY_CYCLES"));
+    if (cycles < 1) cycles = 1;
+    frame_ns = (int64_t)(1e9 / FRAME_RATE);
+    ns_per_instruction = 1000000.0 / (double)cycles;
+    if (getenv("RUSTY_MAX_FRAMES")) max_frames = atol(getenv("RUSTY_MAX_FRAMES"));
+    const char *pause_at = getenv("RUSTY_PAUSE_AT");
+    if (pause_at) {
+        pause_at_frame = atol(pause_at);
+        const char *colon = strchr(pause_at, ':');
+        if (colon) pause_at_ms = atol(colon + 1);
+    }
+    const char *esc_at = getenv("RUSTY_ESC_AT");
+    while (esc_at && *esc_at && esc_at_count < 8) {
+        char *end;
+        esc_at_frames[esc_at_count++] = strtol(esc_at, &end, 10);
+        esc_at = *end == ',' ? end + 1 : 0;
+    }
+    input_init();
+    mpu_pc98_init();
+    if (getenv("RUSTY_SAVE_AT")) save_at = atol(getenv("RUSTY_SAVE_AT"));
+    live_window = !fast_mode;
+    if (input_replaying(0)) fast_mode = 1;
+    pit.next_ns = NEVER;
+    wall_start_ns = wall_ns();
+    if (getenv("RUSTY_TRACE_IRQ")) atexit(report_interrupts);
+    video_init(c->mem);
+    if (chip_emulated()) sound_init();
+    if (!fast_mode || getenv("RUSTY_GPU_CHECK") || getenv("RUSTY_SCREENSHOT") ||
+        getenv("RUSTY_TEST_MOUSE")) display_init();
+    const char *egc = getenv("RUSTY_EGC");
+    int egc_present = !egc || atoi(egc) != 0;
+    video_set_egc_available(egc_present);
+    if (egc_present) wr8(c, 0, 0x054D, (uint8_t)(rd8(c, 0, 0x054D) | 0x40));
+    wr16(c, 0xFD80, 0x0002, 0x2A27);
+    wr8(c, 0xFD80, 0x0004, 0x06);
+    rt_log("pc98: sound board %s, %ld cycles/ms, %s time", setting ? setting : "86", cycles,
+           fast_mode ? "fast" : "real");
+}
+
+static int irq_rank(int irq)
+{
+    return irq < 8 ? irq * 16 : 7 * 16 + (irq - 8);
+}
+
+static int irq_masked(int irq)
+{
+    if (irq < 8) return (master_mask >> irq) & 1;
+    return ((slave_mask >> (irq - 8)) & 1) || (master_mask & 0x80);
+}
+
+static void update_interrupt_waiting(void)
+{
+    uint16_t masked = (uint16_t)(master_mask | (slave_mask << 8));
+    if (master_mask & 0x80) masked |= 0xFF00;
+    rt_interrupt_waiting = (irq_pending & ~masked) != 0;
+}
+
+static void raise_irq(int irq)
+{
+    irq_pending |= (uint16_t)(1 << irq);
+    update_interrupt_waiting();
+}
+
+static void end_of_interrupt(int slave, uint8_t command)
+{
+    int first = slave ? 8 : 0;
+    if ((command & 0xE0) == 0x60) {
+        irq_in_service &= (uint16_t)~(1 << (first + (command & 7)));
+        return;
+    }
+    if ((command & 0xE0) != 0x20) return;
+    int best = -1;
+    for (int irq = first; irq < first + 8; irq++) {
+        if (((irq_in_service >> irq) & 1) && (best < 0 || irq_rank(irq) < irq_rank(best))) best = irq;
+    }
+    if (best >= 0) irq_in_service &= (uint16_t)~(1 << best);
+}
+
+void pc98_end_of_interrupt(int slave)
+{
+    if (slave) end_of_interrupt(1, 0x20);
+    end_of_interrupt(0, 0x20);
+}
+
+static void deliver_interrupts(Cpu *c)
+{
+    while (irq_pending && (c->flags & F_IF)) {
+        int chosen = -1;
+        for (int irq = 0; irq < 16; irq++) {
+            if (!((irq_pending >> irq) & 1) || irq_masked(irq)) continue;
+            if (chosen < 0 || irq_rank(irq) < irq_rank(chosen)) chosen = irq;
+        }
+        if (chosen < 0) return;
+        for (int irq = 0; irq < 16; irq++) {
+            if (((irq_in_service >> irq) & 1) && irq_rank(irq) <= irq_rank(chosen)) return;
+        }
+        irq_pending &= (uint16_t)~(1 << chosen);
+        irq_in_service |= (uint16_t)(1 << chosen);
+        if (chosen >= 8) irq_in_service |= 0x80;
+        if (chosen == 2) vsync_armed = 0;
+        irq_counts[chosen]++;
+        if (chosen == 0 && pit_due_ns >= 0) {
+            int64_t late = now_ns - pit_due_ns;
+            int bucket = late < 5000 ? 0 : late < 20000 ? 1 : late < 50000 ? 2 : late < 100000 ? 3 : late < 500000 ? 4 : 5;
+            late_counts[bucket]++;
+            if (late > late_max) late_max = late;
+            pit_due_ns = -1;
+        }
+        rt_call_interrupt(c, (uint8_t)(chosen < 8 ? 0x08 + chosen : 0x10 + chosen - 8));
+    }
+}
+
+static void run_pit(void)
+{
+    if (pit.next_ns > now_ns) return;
+    if (pit_due_ns < 0) pit_due_ns = pit.next_ns;
+    raise_irq(0);
+    if (pit.mode == 0) {
+        pit.next_ns = NEVER;
+        return;
+    }
+    pit.next_ns += pit.period_ns;
+    if (pit.next_ns <= now_ns) pit.next_ns = now_ns + pit.period_ns;
+}
+
+static void update_time(Cpu *c)
+{
+    int64_t t = (int64_t)((double)c->icount * ns_per_instruction) + idle_ns;
+    if (t > now_ns) now_ns = t;
+}
+
+/* rt_poll does the full event check only when the instruction count reaches the next event (frame, PIT, OPNA
+ * timer, at most 1 ms later), or when an interrupt is pending. */
+static void plan_next_check(Cpu *c)
+{
+    int64_t next = (current_frame() + 1) * frame_ns;
+    if (pit.next_ns < next) next = pit.next_ns;
+    if (mouse_irq_next_ns && mouse_irq_next_ns < next) next = mouse_irq_next_ns;
+    if (chip_emulated()) {
+        int64_t timer = sound_next_event();
+        if (timer < next) next = timer;
+    }
+    if (now_ns + 1000000 < next) next = now_ns + 1000000;
+    double instructions = (double)(next - idle_ns) / ns_per_instruction;
+    rt_next_check_icount = instructions > (double)c->icount ? (uint64_t)instructions : c->icount;
+}
+
+/* With audio the emulation follows the audio queue: it runs ahead until about 70 ms of sound are queued, so short
+ * host delays (vsync of the window, sleeps) never empty the queue, and the audio clock sets the speed. */
+#define AUDIO_RESERVE_SECONDS 0.07
+
+static void keep_to_wall_clock(void)
+{
+    if (fast_mode) return;
+    double queued = display_audio_queued_seconds();
+    if (queued >= 0) {
+        while (queued > AUDIO_RESERVE_SECONDS) {
+            usleep(2000);
+            queued = display_audio_queued_seconds();
+        }
+        wall_start_ns = wall_ns() - now_ns;
+        return;
+    }
+    int64_t wall = wall_ns() - wall_start_ns;
+    if (now_ns > wall + 2000000) {
+        usleep((useconds_t)((now_ns - wall) / 1000));
+    } else if (now_ns < wall - 100000000) {
+        wall_start_ns += wall - now_ns;
+    }
+}
+
+/* The replay reached the saved frame: continue in the window, in real time from here. */
+static void go_live(void)
+{
+    fast_mode = 0;
+    wall_start_ns = wall_ns() - now_ns;
+    display_init();
+    rt_log("replay done at frame %ld: live", current_frame());
+}
+
+void pc98_idle(Cpu *c)
+{
+    idle_ns += 10000;
+    rt_next_check_icount = 0;
+    rt_poll(c);
+}
+
+/* FNV-1a 64 of the registers and the memory: with the instruction count it shows that two runs (an older build, the
+ * loop skip on and off) reached the same state, not only the same pictures. */
+static uint64_t state_fingerprint(const Cpu *c)
+{
+    uint64_t hash = 0xcbf29ce484222325ull;
+    const uint8_t *registers = (const uint8_t *)c;
+    for (size_t i = 0; i < offsetof(Cpu, ret_cs) + sizeof(uint16_t); i++) hash = (hash ^ registers[i]) * 0x100000001b3ull;
+    for (uint32_t i = 0; i < RT_MEMORY_SIZE; i++) hash = (hash ^ c->mem[i]) * 0x100000001b3ull;
+    return hash;
+}
+
+void rt_poll_events(Cpu *c)
+{
+    rt_changes++;
+    poll_count++;
+    update_time(c);
+    if (esc_pending) {
+        esc_pending = 0;
+        send_esc_tap(c);
+    }
+    if (esc_tap_active &&
+        ((cheats_esc_seen(c) && (!esc_tap_seen_at_send || current_frame() > esc_tap_frame)) ||
+         current_frame() - esc_tap_frame > ESC_TAP_TIMEOUT_FRAMES)) {
+        esc_tap_active = 0;
+        input_host_key(current_frame(), 0x00, 0);
+        rt_log("pause: ESC released at frame %ld", current_frame());
+    }
+    keep_to_wall_clock();
+    run_pit();
+
+    if (chip_emulated()) {
+        unsigned edges = sound_update(now_ns);
+        if (edges != sound_edges) raise_irq(SOUND_IRQ);
+        sound_edges = edges;
+    }
+    long frame = current_frame();
+    if (frame != last_frame) {
+        long previous = last_frame;
+        last_frame = frame;
+        frames_delivered++;
+        if (chip_emulated()) sound_flush();
+        video_frame(frames_delivered);
+        display_frame();
+        if (max_frames >= 0 && frames_delivered >= max_frames) {
+            rt_log("frame limit %ld reached: stop (instructions %llu, state %016llx)", max_frames,
+                   (unsigned long long)c->icount, (unsigned long long)state_fingerprint(c));
+            exit(0);
+        }
+        while (esc_at_next < esc_at_count && frame >= esc_at_frames[esc_at_next]) {
+            esc_at_next++;
+            send_esc_tap(c);
+        }
+        if (!pause_at_done && pause_at_frame >= 0 && frame >= pause_at_frame) {
+            pause_at_done = 1;
+            pause_deadline_wall_ns = wall_ns() + (int64_t)pause_at_ms * 1000000LL;
+            set_paused(1);
+        }
+        if (paused) pause_loop(c);
+        if (vsync_armed) raise_irq(2);
+        input_frame(previous, frame);
+        cheats_frame(c);
+        bios_interval_frame(c);
+        state_frame();
+        if (save_at > previous && save_at <= frame) input_save(frame);
+        if (fast_mode && live_window && !input_replaying(frame)) go_live();
+        if (fast_mode && live_window && frame % 2000 == 0) rt_log("replay: frame %ld", frame);
+    }
+    /* Scripted 8255 mouse (headless tests): RETRO_8255_MOUSE=
+     * "frame:dx,dy,btn;..." btn bit0 left / bit1 right, -1 leaves buttons.
+     * Each entry applies once at its frame: delta queued for the next HC
+     * latch, buttons edge through the same host state as a real mouse. */
+    {
+        static int parsed, applied;
+        static struct { long frame; int dx, dy, btn; } script[64];
+        static int script_n;
+        if (!parsed) {
+            parsed = 1;
+            const char *t = getenv("RETRO_8255_MOUSE");
+            while (t && *t && script_n < 64) {
+                long f; int dx, dy, b, adv = 0;
+                if (sscanf(t, "%ld:%d,%d,%d%n", &f, &dx, &dy, &b, &adv) != 4) break;
+                script[script_n].frame = f; script[script_n].dx = dx;
+                script[script_n].dy = dy; script[script_n].btn = b;
+                script_n++;
+                t += adv; if (*t == ';') t++;
+            }
+            if (script_n) rt_log("8255 script: %d entries", script_n);
+        }
+        while (applied < script_n && frames_delivered >= script[applied].frame) {
+            mouse_host_delta(script[applied].dx, script[applied].dy);
+            if (script[applied].btn >= 0) {
+                mouse_host_button(0, script[applied].btn & 1);
+                mouse_host_button(1, (script[applied].btn >> 1) & 1);
+            }
+            rt_log("8255 script[%d] frame %ld: dx=%d dy=%d btn=%d",
+                   applied, frames_delivered, script[applied].dx,
+                   script[applied].dy, script[applied].btn);
+            applied++;
+        }
+    }
+    /* Bus mouse timer IRQ13 (INT 15h): only once the guest drives the
+     * 8255 itself and port C INT (bit 4) is 0 = enabled. The PIC mask is
+     * the guest's business; a masked IRQ13 just stays pending/coalesced. */
+    if (mouse_bus_mode && !(mouse_port_c & 0x10)) {
+        if (!mouse_irq_next_ns) mouse_irq_next_ns = now_ns + mouse_irq_period_ns();
+        if (now_ns >= mouse_irq_next_ns) {
+            raise_irq(13);
+            mouse_irq_count++;
+            mouse_irq_next_ns += mouse_irq_period_ns();
+            if (mouse_irq_next_ns <= now_ns)
+                mouse_irq_next_ns = now_ns + mouse_irq_period_ns();
+        }
+    } else {
+        mouse_irq_next_ns = 0;
+    }
+    if (mpu_pc98_poll()) raise_irq(6); /* MPU-PC98 RX pending (UART mode); poll-only guests unaffected */
+    if (irq_pending) deliver_interrupts(c);
+    plan_next_check(c);
+    update_interrupt_waiting();
+}
+
+static uint8_t gdc_status(void)
+{
+    double phase = (double)(now_ns % frame_ns) / (double)frame_ns;
+    double line_phase = phase * LINES_PER_FRAME;
+    int hblank = line_phase - (double)(long)line_phase < 0.25;
+    return (uint8_t)(0x04 | (phase < 0.06 ? 0x20 : 0x00) | (hblank ? 0x40 : 0x00));
+}
+
+/* Next time the GDC status can change: vblank start/end or an hblank edge. */
+static int64_t next_status_change(void)
+{
+    int64_t frame_start = now_ns - now_ns % frame_ns;
+    int64_t in_frame = now_ns - frame_start;
+    int64_t vblank_end = (int64_t)(frame_ns * 0.06);
+    int64_t next = in_frame < vblank_end ? vblank_end : frame_ns;
+    double line_ns = (double)frame_ns / LINES_PER_FRAME;
+    double line = (double)in_frame / line_ns;
+    double line_start = (double)(long)line;
+    double edge = line - line_start < 0.25 ? line_start + 0.25 : line_start + 1.0;
+    int64_t hblank_edge = (int64_t)(edge * line_ns) + 1;
+    if (hblank_edge < next) next = hblank_edge;
+    return frame_start + next;
+}
+
+/* A loop that only reads the GDC status (waiting for vsync or hblank; a read within 32 instruction units, port
+ * time included): move the time to the next status change or
+ * event instead of running the loop pass by pass. The result is the same; it only costs less. */
+static uint64_t gdc_last_read_icount;
+static uint8_t gdc_last_value;
+
+static uint8_t read_gdc_status(Cpu *c)
+{
+    rt_poll(c);
+    update_time(c);
+    uint8_t value = gdc_status();
+    if (c->icount - gdc_last_read_icount <= 32 && value == gdc_last_value) {
+        int64_t target = next_status_change();
+        int64_t limit = (int64_t)((double)rt_next_check_icount * ns_per_instruction) + idle_ns;
+        if (limit > now_ns && limit < target) target = limit;
+        if (target > now_ns) {
+            idle_ns += target - now_ns;
+            now_ns = target;
+            rt_next_check_icount = 0;
+            rt_poll(c);
+            value = gdc_status();
+        }
+    }
+    gdc_last_read_icount = c->icount;
+    gdc_last_value = value;
+    return value;
+}
+
+static uint8_t opn_read(int chip_port, int data)
+{
+    if (board == BOARD_NONE) return 0xFF;
+    if (chip_port == 1 && !opna_enabled()) return 0xFF;
+    if (chip_port == 0 && data && opn_address[0] == 0xFF) return opna_enabled() ? 0x01 : 0x00;
+    if (chip_emulated()) return sound_read(chip_port * 2 + data, now_ns);
+    return 0x00;
+}
+
+static void opn_write(int chip_port, int data, uint8_t value)
+{
+    if (!data) opn_address[chip_port] = value;
+    if (board == BOARD_NONE || (chip_port == 1 && !opna_enabled())) return;
+    if (chip_emulated()) sound_write(chip_port * 2 + data, value, now_ns);
+    { static long opn_writes; if (++opn_writes % 20000 == 0)
+        rt_log("opn: %ld register writes, frame %ld", opn_writes, frames_delivered); }
+    rt_next_check_icount = 0;
+}
+
+
+static uint16_t pit_count_left(void)
+{
+    if (pit.next_ns == NEVER || !pit.period_ns) return pit.reload;
+    return (uint16_t)((pit.next_ns - now_ns) * (pit.reload ? pit.reload : 0x10000) / pit.period_ns);
+}
+
+static void pit_control(uint8_t value)
+{
+    if ((value >> 6) != 0) return;
+    int access = (value >> 4) & 3;
+    pit.read_low_next = 1;
+    if (access == 0) {
+        pit.latched = pit_count_left();
+        return;
+    }
+    pit.access = access;
+    pit.mode = (value >> 1) & 7;
+    pit.low_next = 1;
+    pit.next_ns = NEVER;
+}
+
+static void pit_counter(uint8_t value)
+{
+    if (pit.access == 1) {
+        pit.reload = value;
+    } else if (pit.access == 2) {
+        pit.reload = (uint16_t)(value << 8);
+    } else if (pit.low_next) {
+        pit.reload = (uint16_t)((pit.reload & 0xFF00) | value);
+        pit.low_next = 0;
+        return;
+    } else {
+        pit.reload = (uint16_t)((pit.reload & 0x00FF) | (value << 8));
+        pit.low_next = 1;
+    }
+    uint32_t count = pit.reload ? pit.reload : 0x10000;
+    pit.period_ns = (int64_t)count * 1000000000LL / PIT_CLOCK;
+    pit.next_ns = now_ns + pit.period_ns;
+    rt_next_check_icount = 0;
+}
+
+static uint8_t pit_read(void)
+{
+    if (pit.read_low_next) pit.latched = pit_count_left();
+    uint8_t value = pit.read_low_next ? (uint8_t)pit.latched : (uint8_t)(pit.latched >> 8);
+    pit.read_low_next = !pit.read_low_next;
+    return value;
+}
+
+static uint8_t port_read8(Cpu *c, uint16_t port)
+{
+    if (mpu_pc98_is_port(port)) return mpu_pc98_read(port);
+    uint8_t video_value;
+    if (video_in8(port, &video_value)) return video_value;
+    switch (port) {
+    case 0x00:
+        return (uint8_t)irq_in_service;
+    case 0x02:
+        return master_mask;
+    case 0x08:
+        return (uint8_t)(irq_in_service >> 8);
+    case 0x0A:
+        return slave_mask;
+    case 0x30: {
+        /* PC-98 keyboard data (8255 PPI port A): the next queued key code. TMix reads the
+         * keyboard here (tm_305d), not through INT 18h, so without this the game never sees a key. */
+        uint8_t code = 0xFF;
+        display_key_queued(&code, 1);
+        return code;
+    }
+    case 0x32: {
+        /* PC-98 keyboard status (8255 PPI port C): bit 1 (02h) = a key code is available in
+         * port 0x30, bits 3-5 clear. tm_305d only reads port 0x30 when this bit is set. */
+        uint8_t code;
+        return display_key_queued(&code, 0) ? 0x02 : 0x00;
+    }
+    case 0x7FD9: {
+        /* PC-98 joystick port, selected by the last strobe written to 0x7FDD. TMix reads its
+         * buttons and directions here (tm_2e5b): the keyboard path (tm_2de1) is not taken
+         * because CS:[0x2cba] != 0xff, so without this the title menu never sees a key.
+         * Active-low: a clear bit means pressed. Scripted/host keys drive the virtual stick:
+         * Z/Space/Enter = button 1, X = button 2, arrows = stick. Direction bytes are signed
+         * (Right/Down = +1, Left/Up = -1); the low/high nibbles are read with strobes
+         * 0x80/0xA0 (X) and 0xC0/0xF0 (Y), buttons with strobe 0x00 (bit 7 = button 1,
+         * bit 5 = button 2). */
+        /* Direction signs per tm_2cdd (verified by disassembly): CX>=0x8000 (negative)
+         * -> 0x04 Left, CX positive nonzero -> 0x08 Right; DX>=0x8000 -> 0x01 Up,
+         * DX positive nonzero -> 0x02 Down. The joystick byte is sign-extended by cbw,
+         * so Right/Down are +1 and Left/Up are -1 (0xFF) here. */
+        uint8_t x = display_key_down(0x48) ? 0x01 : display_key_down(0x46) ? 0xFF : 0x00;
+        uint8_t y = display_key_down(0x4B) ? 0x01 : display_key_down(0x43) ? 0xFF : 0x00;
+        if (mouse_bus_mode) {
+            /* Bus mouse port A: buttons (host left/right, Z/X fallback)
+             * active low in bits 7/5, nibble selected by SXY/SHL. */
+            int btn = mouse_buttons();
+            uint8_t b = 0xF0;
+            if ((btn & 1) || display_key_down(0x29)) b &= ~0x80;
+            if ((btn & 2) || display_key_down(0x2A)) b &= ~0x20;
+            mouse_counter_sync();
+            int v = (mouse_port_c & 0x80)
+                        ? ((mouse_port_c & 0x40) ? mouse_latch_y : mouse_latch_x)
+                        : ((mouse_port_c & 0x40) ? mouse_counter_y : mouse_counter_x);
+            b |= (uint8_t)((mouse_port_c & 0x20) ? (v >> 4) & 0x0F : v & 0x0F);
+            mouse_trace_op("in ", port, b);
+            return b;
+        }
+        switch (joy_strobe) {
+        case 0x00: {
+            uint8_t b = 0xFF;
+            if (display_key_down(0x29) || display_key_down(0x34) || display_key_down(0x1C)) b &= ~0x80;
+            if (display_key_down(0x2A)) b &= ~0x20;
+            return b;
+        }
+        case 0x80: return x & 0x0F;
+        case 0xA0: return (uint8_t)(x >> 4);
+        case 0xC0: return y & 0x0F;
+        case 0xF0: return (uint8_t)(y >> 4);
+        default: return 0xFF;
+        }
+    }
+    case 0x7FDB: /* 8255 port B (DIP switches on some models; latch readback) */
+        mouse_trace_op("in ", port, mouse_port_b);
+        return mouse_port_b;
+    case 0x7FDD: /* 8255 port C: upper = output latch, lower = switches (0) */
+        mouse_trace_op("in ", port, (uint8_t)(mouse_port_c & 0xF0));
+        return (uint8_t)(mouse_port_c & 0xF0);
+    case 0x31:
+        return dip_switch_31;
+    case 0x42:
+        return 0x94;
+    case 0x71:
+        update_time(c);
+        return pit_read();
+    case 0x60:
+    case 0xA0:
+        return read_gdc_status(c);
+    case 0xA460:
+        return board == BOARD_86 ? (uint8_t)(0x40 | board86_mask) : 0xFF;
+    case 0x188:
+    case 0x18A:
+    case 0x18C:
+    case 0x18E:
+        update_time(c);
+        return opn_read((port & 4) ? 1 : 0, (port & 2) != 0);
+    default:
+        if ((port & 0xF0F1) == 0x0080) return 0xFF;
+        rt_log("in8 port %04x -> ff (not modelled)", port);
+        return 0xFF;
+    }
+}
+
+
+static void port_write8(Cpu *c, uint16_t port, uint8_t value)
+{
+    if (mpu_pc98_is_port(port)) {
+        mpu_pc98_write(port, value);
+        return;
+    }
+    if (video_out8(port, value)) return;
+    switch (port) {
+    case 0x00:
+        end_of_interrupt(0, value);
+        update_interrupt_waiting();
+        return;
+    case 0x02:
+        master_mask = value;
+        update_interrupt_waiting();
+        return;
+    case 0x08:
+        end_of_interrupt(1, value);
+        update_interrupt_waiting();
+        return;
+    case 0x0A:
+        slave_mask = value;
+        update_interrupt_waiting();
+        return;
+    case 0x5F:
+        return;
+    case 0x32:
+        /* PC-98 keyboard control (8255 PPI port C): TMix writes 0x37 here to reset the
+         * keyboard state machine (tm_305d no-key path). Accept silently. */
+        return;
+    case 0x7FDB:
+        mouse_port_b = value;
+        mouse_trace_op("out", port, value);
+        return;
+    case 0x7FDD:
+        /* PC-98 joystick strobe / 8255 port C whole-byte write: selects
+         * which nibble/button group port 0x7FD9 returns (HC/SXY/SHL/INT). */
+        joy_strobe = value;
+        mouse_port_c_write(value);
+        mouse_trace_op("out", port, value);
+        return;
+    case 0x7FDF: {
+        /* 8255 control: bit7=1 mode set (outputs cleared), bit7=0 bit
+         * set/reset of one port C bit (bits 3-1 = bit, bit 0 = value).
+         * First control write = the guest drives the bus mouse itself:
+         * switch from the legacy strobe model and arm the timer IRQ. */
+        if (!mouse_bus_mode) {
+            mouse_bus_mode = 1;
+            rt_log("8255 bus mouse: guest control write %02xh, delta+IRQ13 model on", value);
+        }
+        if (value & 0x80) {
+            mouse_port_c_write(0);
+        } else {
+            int bit = (value >> 1) & 7;
+            uint8_t next = (uint8_t)(value & 1 ? mouse_port_c | (1 << bit)
+                                               : mouse_port_c & ~(1 << bit));
+            mouse_port_c_write(next);
+        }
+        mouse_trace_op("out", port, value);
+        return;
+    }
+    case 0xBFDB:
+        /* Mouse timer period select (bits 1-0: 120/60/30/15 Hz IRQ13). */
+        mouse_timer_div = value & 3;
+        rt_log("8255 bus mouse: BFDBh=%02xh timer %lld us", value,
+               (long long)(mouse_irq_period_ns() / 1000));
+        mouse_trace_op("out", port, value);
+        return;
+    case 0x64:
+        vsync_armed = 1;
+        return;
+    case 0x71:
+        update_time(c);
+        pit_counter(value);
+        return;
+    case 0x73:
+    case 0x75:
+        return;
+    case 0x77:
+        pit_control(value);
+        return;
+    case 0xA460:
+        board86_mask = value & 0x03;
+        return;
+    case 0x188:
+    case 0x18A:
+    case 0x18C:
+    case 0x18E:
+        update_time(c);
+        opn_write((port & 4) ? 1 : 0, (port & 2) != 0, value);
+        return;
+    default:
+        if ((port & 0xFCF9) == 0x0088) return;
+        rt_log("out8 port %04x = %02x (not modelled)", port, value);
+    }
+}
+
+/* Port access time on the C-bus (9.8304 MHz): 8.5 bus clocks for 8-bit, 5.5 for 16-bit, writes 3/4 of that, as
+ * DOSBox-X charges it (iodelay with "cbus bus clock" std10). */
+#define PORT_READ8_NS 865
+#define PORT_WRITE8_NS 649
+#define PORT_READ16_NS 560
+#define PORT_WRITE16_NS 420
+
+static double port_time_remainder;
+
+static void charge_port_ns(Cpu *c, double nanoseconds)
+{
+    port_time_remainder += nanoseconds * (double)cycles / 1000000.0;
+    uint64_t whole = (uint64_t)port_time_remainder;
+    c->icount += whole;
+    port_time_remainder -= (double)whole;
+}
+
+uint8_t rt_in8(Cpu *c, uint16_t port)
+{
+    rt_changes++;
+    charge_port_ns(c, PORT_READ8_NS);
+    return port_read8(c, port);
+}
+
+uint16_t rt_in16(Cpu *c, uint16_t port)
+{
+    rt_changes++;
+    charge_port_ns(c, PORT_READ16_NS);
+    return (uint16_t)(port_read8(c, port) | (port_read8(c, (uint16_t)(port + 1)) << 8));
+}
+
+void rt_out8(Cpu *c, uint16_t port, uint8_t value)
+{
+    rt_changes++;
+    charge_port_ns(c, PORT_WRITE8_NS);
+    port_write8(c, port, value);
+}
+
+void rt_out16(Cpu *c, uint16_t port, uint16_t value)
+{
+    rt_changes++;
+    charge_port_ns(c, PORT_WRITE16_NS);
+    port_write8(c, port, (uint8_t)value);
+    port_write8(c, (uint16_t)(port + 1), (uint8_t)(value >> 8));
+}
+
+/* Snapshot: interrupt controller, PIT, sound board ports, and the emulated time (with c->icount the frame counter
+ * continues as in the session that saved). */
+void pc98_snapshot(StateStream *s)
+{
+    STATE(s, board86_mask);
+    STATE(s, opn_address);
+    STATE(s, dip_switch_31);
+    STATE(s, master_mask);
+    STATE(s, slave_mask);
+    STATE(s, irq_pending);
+    STATE(s, irq_in_service);
+    STATE(s, sound_edges);
+    STATE(s, vsync_armed);
+    STATE(s, frames_delivered);
+    STATE(s, last_frame);
+    STATE(s, idle_ns);
+    STATE(s, now_ns);
+    STATE(s, pit);
+    STATE(s, pit_due_ns);
+    STATE(s, port_time_remainder);
+    STATE(s, gdc_last_read_icount);
+    STATE(s, gdc_last_value);
+    STATE(s, mouse_bus_mode);
+    STATE(s, mouse_port_b);
+    STATE(s, mouse_port_c);
+    STATE(s, mouse_timer_div);
+    STATE(s, mouse_latch_x);
+    STATE(s, mouse_latch_y);
+    STATE(s, mouse_irq_next_ns);
+    STATE(s, mouse_counter_x);
+    STATE(s, mouse_counter_y);
+}
+
+/* After a load the emulated time jumps: hold it to the wall clock from here, and check events at once. */
+void pc98_after_load(void)
+{
+    wall_start_ns = wall_ns() - now_ns;
+    rt_next_check_icount = 0;
+    input_after_load(current_frame());
+}

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>Retro F4 Engine Builder Area (UI prototype)</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#1a110b;color:#f3e9dc;margin:0;padding:24px}
+h1{font-size:20px} .sub{color:#c9b8a3;font-size:13px}
+#drop{border:2px dashed #a98a68;border-radius:12px;padding:36px;text-align:center;
+ background:#2a1c11;cursor:pointer}
+#drop.over{background:#3a2817;border-color:#e8c890}
+table{width:100%;border-collapse:collapse;margin-top:16px;font-size:13px}
+td,th{border-bottom:1px solid #4a3826;padding:6px 8px;text-align:left}
+button{background:#e8c890;border:0;border-radius:8px;padding:10px 18px;font-size:14px;cursor:pointer}
+.note{color:#c9b8a3;font-size:12px;margin-top:12px;line-height:1.7}
+</style></head><body>
+<h1>F4 Engine Builder Area</h1>
+<p class="sub">把遊戲目錄 / zip / dim / hdi / hdf / img、MT-32 ROM、DOS/V 字型、PC-98 BIOS 字型拖進來。
+先看計畫，確認才匯入。媒體在就放行，不跳確認框擋人——這裡的確認是匯入前預覽。</p>
+<div id="drop">拖放檔案到這裡，或點一下選檔（可多選）</div>
+<input type="file" id="pick" multiple hidden>
+<table id="plan" hidden><thead><tr><th>檔案</th><th>辨識</th><th>平台</th><th>去向</th></tr></thead>
+<tbody></tbody></table>
+<p><button id="go" hidden>確認匯入（原型：產生計畫文字）</button></p>
+<pre id="out" class="note"></pre>
+<p class="note">目錄：GAME\&lt;代號&gt;\（zip 解壓成子目錄/映像）、
+engines\mt32\、engines\rom\pc98\、engines\font\dosv|pc98\、Info\、saves\。
+GameDB 依已導入資料紀錄（imported / media / support_files）。<br>
+誠實說明：瀏覽器拿不到真實路徑，這頁是 F4 視窗的 UI 原型與辨識預覽；
+真正匯入請把檔案拖到 BUILDER-AREA.bat（或 GUI 版接同一支 builder_area.py）。
+只用你自己合法取得的檔案；本工具不含任何遊戲、ROM、BIOS 資產。
+感謝前輩：karmasugar (MIT)、neetandev (BSD-3)、SDLPAL (GPL-3.0)、M-HT (MIT)、sp00nznet (MIT)。</p>
+<script>
+const IMG=['.dim','.hdi','.hdf','.img','.fdi','.hdm','.d88','.xdf'];
+function classify(name){
+  const n=name.toUpperCase(), ext=name.slice(name.lastIndexOf('.')).toLowerCase();
+  if(/(MT32|CM32L|MT-32)/.test(n)) return ['MT-32 ROM','-','engines\\mt32\\'+name];
+  if(['BIOS.ROM','ITF.ROM','SOUND.ROM','FONT.ROM'].includes(n)||/^PC-?98/.test(n))
+    return ['PC-98 BIOS','PC98','engines\\rom\\pc98\\'+name];
+  if(/(DOSV|FONTX|JFONT|FONT16|FONT24)/.test(n)||['.fnt','.ttf','.otf'].includes(ext))
+    return ['字型','DOS','engines\\font\\dosv\\'+name];
+  if(IMG.includes(ext)) return ['磁片/硬碟映像','PC98?','GAME\\<代號>\\'+name];
+  if(ext==='.zip') return ['遊戲 zip（解壓）','DOS/PC98 內容判定','GAME\\<代號>\\'];
+  return ['未知','?','不匯入，產診斷紀錄'];
+}
+let rows=[];
+function show(files){
+  rows=[...files].map(f=>({name:f.name,...(()=>{const c=classify(f.name);
+    return{kind:c[0],plat:c[1],dest:c[2]}})()}));
+  const tb=document.querySelector('#plan tbody'); tb.innerHTML='';
+  rows.forEach(r=>{tb.insertAdjacentHTML('beforeend',
+    `<tr><td>${r.name}</td><td>${r.kind}</td><td>${r.plat}</td><td>${r.dest}</td></tr>`)});
+  document.getElementById('plan').hidden=!rows.length;
+  document.getElementById('go').hidden=!rows.length;
+}
+const drop=document.getElementById('drop'),pick=document.getElementById('pick');
+drop.onclick=()=>pick.click(); pick.onchange=()=>show(pick.files);
+['dragover','dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{
+  ev.preventDefault(); drop.classList.toggle('over',e==='dragover');
+  if(e==='drop')show(ev.dataTransfer.files)}));
+document.getElementById('go').onclick=()=>{
+  document.getElementById('out').textContent=
+   '匯入計畫（真匯入拖到 BUILDER-AREA.bat）：\n'+
+   rows.map(r=>`- ${r.name} -> ${r.dest}`).join('\n')+
+   '\nGameDB 將紀錄 imported / media / support_files。';};
+</script></body></html>

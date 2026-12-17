@@ -89,6 +89,40 @@ static void msgBoxUtf8(const char *text) {
     if (n > 0) MultiByteToWideChar(CP_UTF8, 0, text, -1, w.data(), n);
     MessageBoxW(NULL, w.data(), L"RetroDOS", MB_OK | MB_ICONERROR);
 }
+// Engine logs may be UTF-8 (our engines) or the system ANSI codepage
+// (cmd.exe error text is Big5/cp950 on Chang's Windows -- LEGEND
+// report 2026-12-17: the dialog showed the cp950 line as mojibake
+// because msgBoxUtf8 reinterpreted it as UTF-8).  Validate UTF-8;
+// if invalid, convert from the ANSI codepage so the tail is readable.
+static std::string logTailUtf8(const std::string &in, UINT codepage = CP_ACP) {
+    if (in.empty()) return in;
+    int n = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS,
+                                in.c_str(), (int)in.size(), NULL, 0);
+    if (n > 0) return in; // already valid UTF-8
+    // PC-98 guest console output is Shift-JIS: converting it with the
+    // system ANSI codepage (cp950) garbles every Japanese line, so the
+    // caller passes 932 for PC-98 engines (MACROSS log, 2026-12-17).
+    n = MultiByteToWideChar(codepage, 0, in.c_str(), (int)in.size(),
+                            NULL, 0);
+    if (n <= 0) return in;
+    std::vector<wchar_t> w(n);
+    MultiByteToWideChar(codepage, 0, in.c_str(), (int)in.size(),
+                        w.data(), n);
+    int m = WideCharToMultiByte(CP_UTF8, 0, w.data(), n, NULL, 0,
+                                NULL, NULL);
+    if (m <= 0) return in;
+    std::string out(m, '\0');
+    WideCharToMultiByte(CP_UTF8, 0, w.data(), n, out.data(), m,
+                        NULL, NULL);
+    return out;
+}
+// cmd.exe is picky about forward slashes in a batch-file path and
+// about /c quote stripping (see launchGame).  Normalise to
+// backslashes for anything handed to cmd.exe.
+static std::string winPath(std::string p) {
+    for (auto &c : p) if (c == '/') c = '\\';
+    return p;
+}
 #endif
 
 struct Game {
@@ -136,7 +170,8 @@ struct Game {
     int palEngine = 1;
     int palMidiMode = 0; // PAL SDLPAL: 0 GS (original) 1 GM 2 MT-32 experimental     // PAL only: 1 SDLPAL fork (engines/sdlpal.exe), 0 old pal1.exe recomp
 };
-static int g_lang = 0; // 0 zh-TW, 1 English (F3 toggles, RetroDOS.ini [RetroDOS] Language=)
+static int g_lang = 0;
+// 0 zh-TW, 1 English (F3 toggles, RetroDOS.ini [RetroDOS] Language=)
 // Last menu selection (UX P0): code is the robust key, index/page
 // are the scroll-position fallback when that game is not shown.
 static std::string g_lastGame;
@@ -188,7 +223,7 @@ static std::vector<Game> g_games = {
     {"TOUGH",   "格鬥悍將",           "1995", "TOUGH.EXE",  "tough.exe",  "TOUGH.EXE", "DOS", "GM"},
     {"LEGEND",  "金庸群俠傳",         "1996", "Z.COM",      "legend.bat", "Z.COM", "DOS", "GM"},
     // --- PC-98 (merged 2026-12-16: RetroDOS swallows RetroPC98;
-    // same GUI/GameDB/Builder, platform field distinguishes.
+    // same GUI/GameDB/輔助, platform field distinguishes.
     // Code collisions get a P suffix: KOUKAI2P/PM2P vs DOS ones.
     {"TMIX",    "突擊美少女",         "1994", "TM.EXE",     "tmix.exe",   "TM.EXE", "PC98", "FM"},
     {"RUSTY",   "Rusty",              "1993", "BOOT.COM",   "rusty.exe",  "BOOT.COM", "PC98", "FM"},
@@ -376,6 +411,8 @@ static int clampCrtPercent(int v) {
     v = std::min(100, std::max(0, v));
     return ((v + 5) / 10) * 10;
 }
+static void saveSettings();
+
 static void loadSettings() {
     std::string cur;
     std::string text = readFile(g_root + "RetroDOS.ini");
@@ -582,8 +619,11 @@ static void detectGames() {
             }
         }
         if (!g.found && ieq(g.platform, "PC98")) {
-            // PC-98 media: disk images in GAME/<CODE>/ count as found
-            // (engine merges A/B images itself); media present = launch.
+            // PC-98 media: F4 extracts FDI/HDI/HDM/D88 to real files
+            // in GAME/pc98/<CODE>/ (found by detect file above, engine
+            // reads the extracted folder); old folders still holding
+            // whole images also count as found (engine merges A/B
+            // images itself); media present = launch.
             for (auto &top : tops) {
                 if (!dirExists(g_root + top)) continue;
                 for (auto &e : listEntries(g_root + top)) {
@@ -916,7 +956,7 @@ static int launchGame(Game &g, const char *programOverride = nullptr) {
     }
     if (effMusic == 4) {
         // munt MT-32 emulation (LGPL; thanks to the munt project).
-        // ROMs are user-supplied in engines/mt32/ (Builder F4 imports
+        // ROMs are user-supplied in engines/mt32/ (輔助 F4 imports
         // them there); missing ROM = one log line, launch NOT blocked,
         // engine falls back to FM.
         std::string romDir = g_root + "engines/rom/mt32";
@@ -932,7 +972,7 @@ static int launchGame(Game &g, const char *programOverride = nullptr) {
         if (FILE *lf = fopen((g_root + "RetroDOS.log").c_str(), "ab")) {
             fprintf(lf, "music MT32 %s: munt emulation, ROM dir=%s %s\n",
                     g.code, romDir.c_str(),
-                    romOk ? "(ROM found)" : "(no MT-32 ROM in engines\\rom\\mt32 -- press F4 Builder to import your own ROM; FM fallback, launch not blocked)");
+                    romOk ? "(ROM found)" : "(no MT-32 ROM in engines\\rom\\mt32 -- press F4 Assist to import your own ROM; FM fallback, launch not blocked)");
             fclose(lf);
         }
     }
@@ -1035,7 +1075,7 @@ static int launchGame(Game &g, const char *programOverride = nullptr) {
         }
     }
     // Fonts (Chang 2026-12-16): DOS/V font engines/rom/dosv/,
-    // PC-98 BIOS+font engines/rom/pc98/ (Builder F4 imports there;
+    // PC-98 BIOS+font engines/rom/pc98/ (輔助 F4 imports there;
     // user-supplied only).  Old engines/font/<plat> read as fallback
     // only when the rom/ dir is empty.  Missing font = one log
     // line, launch NOT blocked.
@@ -1052,7 +1092,7 @@ static int launchGame(Game &g, const char *programOverride = nullptr) {
         putenv(strdup(("RETRO_PLATFORM=" + std::string(g.platform)).c_str()));
         if (!fontOk)
             if (FILE *lf = fopen((g_root + "RetroDOS.log").c_str(), "ab")) {
-                fprintf(lf, "font %s: no font in %s -- press F4 Builder to import your own %s font; built-in glyphs used, launch not blocked\n",
+                fprintf(lf, "font %s: no font in %s -- press F4 Assist to import your own %s font; built-in glyphs used, launch not blocked\n",
                         g.code, fontDir.c_str(), g.platform);
                 fclose(lf);
             }
@@ -1174,14 +1214,25 @@ static int launchGame(Game &g, const char *programOverride = nullptr) {
         putenv(strdup(("RETRO_GAME_TITLE=" + std::string(g.code)).c_str()));
         putenv(strdup(("RUSTY_ROM_DIR=" + g_root + "engines/rom/pc98").c_str()));
         putenv(strdup(("RUSTY_SAVE_DIR=" + overlay).c_str()));
-        putenv(strdup("RETROPC98_MIDI_OUT_DEVICE=USB MIDI"));
-        putenv(strdup("RETROPC98_MIDI_IN_DEVICE=None"));
+        // F2 device rows govern PC-98 too (Chang 2026-12-17 PD2D
+        // report: hard-coded USB MIDI made MT-32/physical device
+        // selection unverifiable). Empty = USB MIDI default.
+        putenv(strdup(("RETROPC98_MIDI_OUT_DEVICE=" +
+                       (g.midi.empty() ? std::string("USB MIDI") : g.midi)).c_str()));
+        putenv(strdup(("RETROPC98_MIDI_IN_DEVICE=" + g.midiIn).c_str()));
         if (ieq(g.code, "KOUKAI2P")) putenv(strdup("KOUKAI_INT7E_HDD=1"));
     }
     bool isBat = engine.size() > 4 &&
                  ieq(engine.substr(engine.size() - 4), ".bat");
-    std::string cmd = isBat ? "cmd /c \"" + engine + "\" \"" + gameDir +
-                              "\" \"" + overlay + "\""
+    // LEGEND report 2026-12-17: `cmd /c "<bat>" "<dir>" "<overlay>"`
+    // never ran the batch -- cmd /c strips the first and last quote
+    // when more than two quotes are present, leaving a broken
+    // command line ("filename syntax error", exit 1, log tail was
+    // that cp950 line).  The documented fix is /s /c with an extra
+    // pair of outer quotes, plus backslash paths for cmd.exe.
+    std::string cmd = isBat ? "cmd /d /s /c \"\"" + winPath(engine) +
+                              "\" \"" + winPath(gameDir) + "\" \"" +
+                              winPath(overlay) + "\"\""
                       : useSdlpal ? "\"" + engine + "\""
                       : isPc98 ? "\"" + engine + "\" \"" + gameDir + "\""
                       : "\"" + engine + "\" --sdl --game-dir \"" + gameDir +
@@ -1261,6 +1312,7 @@ static int launchGame(Game &g, const char *programOverride = nullptr) {
             ? "找不到引擎需要的 DLL（多半是 engines\\SDL3.dll 缺失或版本不符），"
               "請確認 engines 資料夾完整，或重新套用最新更新包。\n\n"
             : "可先按 F2 調整音樂來源／濾鏡／滑鼠再重試（設定一頁式）。\n\n";
+        tail = logTailUtf8(tail, isPc98 ? 932 : CP_ACP);
         char msg[2048];
         snprintf(msg, sizeof msg,
                  "%s 引擎結束（錯誤碼 %lu）。\n\n%s"
@@ -1314,12 +1366,18 @@ static bool initFont() {
     return false;
 }
 static unsigned utf8Next(const char *&p) {
+    // Bounds-safe: a truncated multibyte sequence at the terminating
+    // NUL (e.g. a status line read mid-write) must not read past it.
     unsigned char c = (unsigned char)*p++;
     if (c < 0x80) return c;
-    if ((c & 0xE0) == 0xC0) { unsigned v = c & 0x1F; v = (v << 6) | (*p++ & 0x3F); return v; }
-    if ((c & 0xF0) == 0xE0) { unsigned v = c & 0x0F; v = (v << 6) | (*p++ & 0x3F); v = (v << 6) | (*p++ & 0x3F); return v; }
+    auto cont = [&]() -> unsigned {
+        if (!*p) return 0;
+        return (unsigned char)*p++ & 0x3F;
+    };
+    if ((c & 0xE0) == 0xC0) { unsigned v = c & 0x1F; return (v << 6) | cont(); }
+    if ((c & 0xF0) == 0xE0) { unsigned v = c & 0x0F; v = (v << 6) | cont(); return (v << 6) | cont(); }
     unsigned v = c & 0x07;
-    v = (v << 6) | (*p++ & 0x3F); v = (v << 6) | (*p++ & 0x3F); v = (v << 6) | (*p++ & 0x3F);
+    v = (v << 6) | cont(); v = (v << 6) | cont(); v = (v << 6) | cont();
     return v;
 }
 static int textWidth(const std::string &s, float px) {
@@ -1433,11 +1491,12 @@ static void clearCoverCache() {
 }
 
 
-// ---------- F4 Builder Area / input work area (Chang 2026-12-16) ----------
-// Dropped items are copied by Builder/builder_area.py into input/,
-// classified there, and only imported after the player confirms in
-// the status bar.  The builder runs as a detached background process
-// and reports through Builder/status.txt, so closing F4 early never
+// ---------- F4 Assist / input work area (Chang 2026-12-16) ----------
+// Dropped items are copied by Aux/aux_area.py into input/,
+// classified there, and imported automatically -- no Enter
+// confirmation (Chang 2026-12-17: pressing Enter felt clumsy).
+// The aux runs as a detached background process
+// and reports through Aux/status.txt, so closing F4 early never
 // blocks the menu and never stops a running build.
 static void ensureDir(const std::string &p) {
 #ifdef _WIN32
@@ -1446,11 +1505,11 @@ static void ensureDir(const std::string &p) {
     mkdir(p.c_str(), 0755);
 #endif
 }
-static bool spawnBuilder(const std::vector<std::string> &args) {
-    std::string script = g_root + "Builder/builder_area.py";
+static bool spawnAux(const std::vector<std::string> &args) {
+    std::string script = g_root + "Aux/aux_area.py";
     if (!fileExists(script)) return false;
     ensureDir(g_root + "input");
-    ensureDir(g_root + "Builder");
+    ensureDir(g_root + "Aux");
 #ifdef _WIN32
     auto quote = [](const std::string &a) {
         std::string q = "\"";
@@ -1488,13 +1547,13 @@ static bool spawnBuilder(const std::vector<std::string> &args) {
     return pid > 0;
 #endif
 }
-struct BuilderStatus {
+struct AuxStatus {
     std::string state = "idle";
     std::vector<std::string> lines;
 };
-static BuilderStatus readBuilderStatus() {
-    BuilderStatus st;
-    std::string txt = readFile(g_root + "Builder/status.txt");
+static AuxStatus readAuxStatus() {
+    AuxStatus st;
+    std::string txt = readFile(g_root + "Aux/status.txt");
     size_t pos = 0;
     while (pos < txt.size()) {
         size_t nl = txt.find('\n', pos);
@@ -1529,6 +1588,7 @@ static const SDL_Color FAINT   = {128, 136, 156, 255};
 static const SDL_Color OK      = {140, 205, 165, 255};
 static const SDL_Color WARN    = {242, 172, 92, 255};
 static const SDL_Color DIM     = {148, 150, 162, 255}; // not detected
+static const SDL_Color BAD     = {240, 130, 120, 255}; // unknown / error
 } // namespace ui
 static void fillRect(int x, int y, int w, int h, SDL_Color c) {
     SDL_SetRenderDrawColor(g_ren, c.r, c.g, c.b, c.a);
@@ -1599,14 +1659,15 @@ static const char *HELP_LINES_ZH[] = {
     "",
     "選單",
     "  ↑↓ 選擇，Enter 啟動，Esc 清除搜尋／離開",
-    "  F1 說明　F2 設定　F3 語言　F4 Builder　F5 重新掃描",
+    "  滑鼠點選／滾輪翻頁也可以",
+    "  F1 說明　F2 設定　F3 語言　F4 輔助　F5 重新掃描",
     "  DOS 與 PC-98 同一選單，徽章標平台；Enter 直接啟動",
     "  直接打字搜尋中文名或代號（如 軒轅、swd），Backspace 刪字",
     "  PgUp/PgDn 翻頁",
     "",
     "遊戲檔案（自備）",
-    "  按 F4，把遊戲目錄、zip、映像、ROM、字型拖進 Builder Area",
-    "  看狀態欄判定 DOS／PC-98，按 Enter 確認 build，done 後 F4 關閉",
+    "  按 F4，把遊戲、ROM、BIOS、字型拖進「輔助」，匯入到目錄並記錄 GameDB",
+    "  辨識到會自動匯入，不用按 Enter；狀態欄看判定與結果，done 後 F4 關閉；支援清單看 README.md",
     "  也可以自己放進 GAME\\dos\\<代號>\\ 或 GAME\\pc98\\<代號>\\，放好按 F5",
     "  標「暫停」的遊戲目前不能玩；「缺媒體」就是還沒放檔案",
     "",
@@ -1632,13 +1693,14 @@ static const char *HELP_LINES_EN[] = {
     "",
     "Menu",
     "  Up/Down select, Enter launch, Esc clear search / quit",
-    "  F1 Help   F2 Settings   F3 Language   F4 Builder   F5 Rescan",
+    "  Mouse click / wheel paging works too",
+    "  F1 Help   F2 Settings   F3 Language   F4 Assist   F5 Rescan",
     "  Type to search by name or code (e.g. swd), Backspace deletes",
     "  PgUp/PgDn page",
     "",
     "Game files (bring your own)",
-    "  Press F4 and drop game folders, zips, images, ROMs or fonts",
-    "  Check the status bar, press Enter to build, F4 closes when done",
+    "  Press F4 Assist and drop games, ROMs, BIOS or fonts to import into folders and record GameDB",
+    "  Recognised files import automatically, no Enter needed; F4 closes when done; support list in README.md",
     "  Or put games in GAME\\dos\\<CODE>\\ or GAME\\pc98\\<CODE>\\, then F5",
     "  \"Paused\" games cannot be played yet; \"No media\" = no files yet",
     "",
@@ -1656,7 +1718,7 @@ static const char *HELP_LINES_EN[] = {
     "RetroDOS ships no games; bring your own copy. Esc/F1 back",
 };
 
-enum Screen { SCR_MENU, SCR_HELP, SCR_SETTINGS, SCR_BUILDER };
+enum Screen { SCR_MENU, SCR_HELP, SCR_SETTINGS, SCR_AUX };
 int main(int argc, char **argv) {
     // root = exe dir
 #ifdef _WIN32
@@ -1707,9 +1769,36 @@ int main(int argc, char **argv) {
         }
     }
 
-    if (!SDL_Init(SDL_INIT_VIDEO)) return 1;
-    SDL_Window *win = SDL_CreateWindow("RetroDOS recomp", 1280, 800, 0);
+    // GUI size unified with Flight recomp (Chang 2026-12-18): same
+    // 1280x720 window, Per-Monitor DPI V2 (no bitmap stretch), centered
+    // and clamped to the usable work area.  The menu still draws in its
+    // 1280x800 logical coordinates; SDL letterbox presentation scales
+    // uniformly (0.9x) so fonts/layout keep exact relative proportions.
+#ifdef _WIN32
+    {   // Per-Monitor DPI V2, same as Flight (dynamic: older Windows safe)
+        HMODULE u = LoadLibraryA("user32.dll");
+        typedef BOOL (WINAPI *SetCtx)(HANDLE);
+        SetCtx setCtx = u ? (SetCtx)GetProcAddress(u, "SetProcessDpiAwarenessContext") : nullptr;
+        if (!setCtx || !setCtx((HANDLE)-4)) SetProcessDPIAware();
+    }
+#endif
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_JOYSTICK) && !SDL_Init(SDL_INIT_VIDEO)) return 1;
+    int winW = 1280, winH = 720;
+    SDL_Rect usable{0, 0, 1280, 720};
+    SDL_DisplayID disp = SDL_GetPrimaryDisplay();
+    if (disp && SDL_GetDisplayUsableBounds(disp, &usable)) {
+        if (winW > usable.w) winW = usable.w;
+        if (winH > usable.h) winH = usable.h;
+    }
+    SDL_Window *win = SDL_CreateWindow("RetroDOS recomp", winW, winH, 0);
+    if (win && disp)
+        SDL_SetWindowPosition(win,
+            usable.x + (usable.w - winW) / 2,
+            usable.y + (usable.h - winH) / 2);
     g_ren = SDL_CreateRenderer(win, nullptr);
+    if (g_ren)
+        SDL_SetRenderLogicalPresentation(g_ren, 1280, 800,
+                                         SDL_LOGICAL_PRESENTATION_LETTERBOX);
     initFont();
 
     std::vector<Game*> allShown;
@@ -1772,7 +1861,7 @@ int main(int argc, char **argv) {
     if (const char *s = getenv("RETRODOS_SCREEN")) {
         if (!strcmp(s, "help")) scr = SCR_HELP;
         else if (!strcmp(s, "settings")) scr = SCR_SETTINGS;
-        else if (!strcmp(s, "builder")) scr = SCR_BUILDER;
+        else if (!strcmp(s, "aux")) scr = SCR_AUX;
     }
     int helpScroll = 0, setSel = 0;
     std::vector<std::string> midis = midiDevices();
@@ -1798,24 +1887,27 @@ int main(int argc, char **argv) {
             lastChangeTick = SDL_GetTicks();
         }
     };
-    // F4 Builder Area state: status polled from Builder/status.txt;
-    // the builder process is detached, so early F4 close is fine.
-    BuilderStatus bstat = readBuilderStatus();
+    // F4 Assist state: status polled from Aux/status.txt;
+    // the aux process is detached, so early F4 close is fine.
+    AuxStatus bstat = readAuxStatus();
     Uint64 bstatTick = 0;
     std::vector<std::string> dropCollect;
-    auto openBuilder = [&]() {
-        scr = SCR_BUILDER;
+    auto openAux = [&]() {
+        scr = SCR_AUX;
         ensureDir(g_root + "input");
-        spawnBuilder({"--plan-input"}); // adopt manual input/ drops
-        bstatTick = 0;
+        if (!spawnAux({"--plan-input"})) { // adopt manual input/ drops
+            bstat.state = "error";
+            bstat.lines = {"找不到輔助匯入（Aux\\aux_area.py 或 Python），檔案沒有匯入。按 F4 返回選單。"};
+        }
+        bstatTick = SDL_GetTicks(); // keep the error visible one poll cycle
     };
-    auto closeBuilder = [&]() {
-        spawnBuilder({"--close"}); // deletes unknown input copies;
+    auto closeAux = [&]() {
+        spawnAux({"--close"}); // deletes unknown input copies;
                                    // a running build keeps going
         scr = SCR_MENU;
         detectGames(); refilter(true);
     };
-    if (scr == SCR_BUILDER) { ensureDir(g_root + "input"); }
+    if (scr == SCR_AUX) { ensureDir(g_root + "input"); }
     bool textInputOn = false;   // SDL text input (IME) only in the menu
 
     while (running) {
@@ -1830,7 +1922,7 @@ int main(int argc, char **argv) {
         if (SDL_GetTicks() - bstatTick > 200) {
             bstatTick = SDL_GetTicks();
             std::string prev = bstat.state;
-            bstat = readBuilderStatus();
+            bstat = readAuxStatus();
             if (prev == "building" && bstat.state == "done") {
                 detectGames(); refilter(true); // new game in menu
             }
@@ -1860,20 +1952,20 @@ int main(int argc, char **argv) {
                 continue;
             }
             if (ev.type == SDL_EVENT_DROP_BEGIN) {
-                scr = SCR_BUILDER; dropCollect.clear(); continue;
+                scr = SCR_AUX; dropCollect.clear(); continue;
             }
             if (ev.type == SDL_EVENT_DROP_FILE) {
                 if (ev.drop.data) dropCollect.push_back(ev.drop.data);
                 continue;
             }
             if (ev.type == SDL_EVENT_DROP_COMPLETE) {
-                scr = SCR_BUILDER;
+                scr = SCR_AUX;
                 if (!dropCollect.empty()) {
                     std::vector<std::string> args = {"--stage"};
                     args.insert(args.end(), dropCollect.begin(), dropCollect.end());
-                    if (!spawnBuilder(args)) {
+                    if (!spawnAux(args)) {
                         bstat.state = "error";
-                        bstat.lines = {"找不到 Builder（Builder\\builder_area.py 或 Python），檔案沒有匯入。"};
+                        bstat.lines = {"找不到輔助匯入（Aux\\aux_area.py 或 Python），檔案沒有匯入。"};
                     } else {
                         bstat.state = "staging";
                         bstat.lines = {"正在複製到 input 工作區…"};
@@ -1897,7 +1989,7 @@ int main(int argc, char **argv) {
                 }
                 else if (k == SDLK_F3) { g_lang = !g_lang; saveSettings(); }
                 else if (k == SDLK_F1) { scr = SCR_HELP; helpScroll = 0; }
-                else if (k == SDLK_F4) openBuilder();
+                else if (k == SDLK_F4) openAux();
                 else if (k == SDLK_F5) {
                     // Rescan (UX P0 next step for missing files):
                     // re-detect media/engines/saves/Info/covers and
@@ -1943,17 +2035,12 @@ int main(int argc, char **argv) {
                 if (sel != selBefore && k != SDLK_BACKSPACE &&
                     k != SDLK_ESCAPE)
                     rememberSel();
-            } else if (scr == SCR_BUILDER) {
-                if (k == SDLK_F4 || k == SDLK_ESCAPE) closeBuilder();
-                else if ((k == SDLK_RETURN || k == SDLK_KP_ENTER || k == SDLK_Y)
-                         && bstat.state == "awaiting-confirm") {
-                    if (spawnBuilder({"--confirm"})) {
-                        bstat.state = "building";
-                        bstat.lines.push_back("開始 build engine…（背景運行，可按 F4 關閉）");
-                    }
-                }
+            } else if (scr == SCR_AUX) {
+                // No Enter confirmation: recognised drops import
+                // automatically in the background (aux_area.py).
+                if (k == SDLK_F4 || k == SDLK_ESCAPE) closeAux();
                 else if (k == SDLK_BACKSPACE && bstat.state != "building")
-                    spawnBuilder({"--cancel"});
+                    spawnAux({"--cancel"});
             } else if (scr == SCR_HELP) {
                 if (k == SDLK_ESCAPE || k == SDLK_F1) scr = SCR_MENU;
                 else if (k == SDLK_UP) helpScroll = std::max(0, helpScroll - 1);
@@ -2086,8 +2173,8 @@ int main(int argc, char **argv) {
             panel(24, 82, 1232, 668);
             drawText(T("未偵測到遊戲檔案", "No game files detected"),
                      60, 120, 36, ui::ACCENT);
-            drawText(T("1. 按 F4，把自備遊戲目錄、zip 或映像拖進 Builder Area",
-                       "1. Press F4 and drop your game folder, zip or image"),
+            drawText(T("1. 按 F4 輔助，把自備遊戲、ROM、BIOS、字型拖進來",
+                       "1. Press F4 Assist and drop your games, ROMs, BIOS or fonts"),
                      60, 196, 26, ui::TEXT);
             drawText(T("2. 放好按 F5 重新掃描（不必重開 RetroDOS）",
                        "2. Press F5 to rescan (no need to reopen)"),
@@ -2288,65 +2375,75 @@ int main(int argc, char **argv) {
             }
         }
 
-        if (scr == SCR_BUILDER) {
+        if (scr == SCR_AUX) {
             panel(24, 82, 1232, 668);
-            drawText(T("F4 Builder Area — 拖檔案進來就會開始",
-                       "F4 Builder Area - drop files to start"),
+            drawText(T("F4 輔助 — 拖檔案進來，匯入到目錄並記錄 GameDB",
+                       "F4 Assist - drop files to import into folders and record GameDB"),
                      56, 98, 30, ui::ACCENT);
-            // One-screen player instructions (Chang 2026-12-16).
             const char *howZh[] = {
-                "1. 把遊戲目錄、zip、磁碟映像、ROM、字型拖進這個視窗",
-                "   （也可以先放進 input 資料夾，再按 F4）",
-                "2. 看下方狀態欄：會說發現什麼、判定 DOS 還是 PC-98、要放哪裡",
-                "3. 按 Enter 確認 build；開始後按 F4 關閉也沒關係，背景繼續",
-                "4. 狀態欄寫 done 後，再按一次 F4 關閉",
-                "   用不到的檔案會在關閉後刪除，input 的複本都會清掉",
+                "1. 把遊戲、ROM、BIOS、字型拖進來（或先放 input，再按 F4）",
+                "2. 辨識到會自動匯入，不用按 Enter；下方狀態欄看判定與結果",
+                "3. 完成寫 done；提早按 F4 關閉，背景繼續，選單會小提示",
+                "目前支援清單看 README.md；未支援會誠實失敗，不假裝能玩。",
             };
             const char *howEn[] = {
-                "1. Drop game folders, zips, disk images, ROMs or fonts here",
-                "   (or put them in the input folder first, then press F4)",
-                "2. Read the status bar: what was found, DOS or PC-98, where it goes",
-                "3. Press Enter to build; after it starts, F4 may close, it runs on",
-                "4. When the status bar says done, press F4 again to close",
-                "   Unused files are deleted on close; input copies are cleaned",
+                "1. Drop games, ROMs, BIOS or fonts (or use input, then F4)",
+                "2. Recognised files import automatically, no Enter needed",
+                "3. Done is shown when finished; F4 may close early, it runs on",
+                "Supported games are listed in README.md; unsupported ones fail honestly.",
             };
             const char **how = g_lang ? howEn : howZh;
-            int hy = 142;
-            for (int i = 0; i < 6; i++, hy += 30)
-                drawText(fitText(how[i], 1160, 22), 56, hy, 22, ui::TEXT);
-            // Drop area
-            fillRect(56, 332, 1168, 150, ui::PANEL2);
-            strokeRect(56, 332, 1168, 150, ui::ACCENT);
-            strokeRect(64, 340, 1152, 134, ui::BORDER);
-            std::string dropTxt = T("把檔案拖到這裡", "Drop files here");
-            drawText(dropTxt, 640 - textWidth(dropTxt, 34) / 2, 378, 34, ui::ACCENT);
-            std::string dropSub = T("input 是工作區，匯入後複本會刪除",
-                                    "input is a work area; copies are deleted after import");
-            drawText(dropSub, 640 - textWidth(dropSub, 20) / 2, 428, 20, ui::MUTED);
-            // Status lines from the background builder
-            int sy = 502;
-            size_t first = bstat.lines.size() > 6 ? bstat.lines.size() - 6 : 0;
-            for (size_t i = first; i < bstat.lines.size() && sy < 692; i++, sy += 29)
-                drawText(fitText("· " + bstat.lines[i], 1160, 21), 56, sy, 21,
-                         bstat.state == "done" ? ui::OK : ui::TEXT);
-            // Bottom status bar inside the panel
+            const int howCount = (int)(sizeof(howZh) / sizeof(howZh[0]));
+            static_assert(sizeof(howZh) == sizeof(howEn), "F4 help lines zh/en count");
+            int hy = 140;
+            for (int i = 0; i < howCount; i++, hy += 27)
+                drawText(fitText(how[i], 1160, 21), 56, hy, 21, ui::TEXT);
+            bool busy = bstat.state == "building" || bstat.state == "staging";
+            fillRect(56, 252, 1168, 174, ui::PANEL2);
+            strokeRect(56, 252, 1168, 174, ui::ACCENT);
+            strokeRect(66, 262, 1148, 154, ui::BORDER);
+            std::string dropTxt = busy ? T("匯入中…", "Importing...")
+                : bstat.state == "done" ? T("匯入完成", "Import done")
+                : T("把檔案拖到這裡", "Drop files here");
+            drawText(dropTxt, 640 - textWidth(dropTxt, 40) / 2, 304, 40,
+                     bstat.state == "done" ? ui::OK : ui::ACCENT);
+            std::string dropSub = T("PC-98 映像解出檔案省空間；ROM／BIOS／字型 → engines\\rom",
+                                    "PC-98 images extract to files; ROM/BIOS/fonts to engines\\rom");
+            drawText(dropSub, 640 - textWidth(dropSub, 20) / 2, 360, 20, ui::MUTED);
+            std::string dropSub2 = T("input 是工作區，匯入後複本會刪除",
+                                     "input is a work area; copies are deleted after update");
+            drawText(dropSub2, 640 - textWidth(dropSub2, 18) / 2, 388, 18, ui::FAINT);
+            drawText(T("辨識結果", "Found"), 56, 442, 18, ui::FAINT);
+            int sy = 470;
+            size_t first = bstat.lines.size() > 7 ? bstat.lines.size() - 7 : 0;
+            for (size_t i = first; i < bstat.lines.size() && sy < 690; i++, sy += 28) {
+                const std::string &ln = bstat.lines[i];
+                bool bad = ln.find("認不得") != std::string::npos ||
+                           ln.find("用不到") != std::string::npos ||
+                           ln.find("失敗") != std::string::npos ||
+                           ln.find("沒有認識") != std::string::npos;
+                bool good = ln.find("status: done") != std::string::npos ||
+                            ln.rfind("完成", 0) == 0;
+                SDL_Color c = bad ? ui::BAD : good ? ui::OK : ui::TEXT;
+                statusDot(64, sy + 11, 4, c);
+                drawText(fitText(ln, 1140, 21), 80, sy, 21, c);
+            }
             fillRect(24, 700, 1232, 50, ui::HEADER);
             fillRect(24, 700, 1232, 1, ui::ACCENT);
             std::string bar =
                 bstat.state == "awaiting-confirm"
-                    ? T("狀態：等待確認 — 按 Enter 開始 build，F4 關閉先離開",
-                        "Status: waiting - Enter to build, F4 to leave")
-                : bstat.state == "building" || bstat.state == "staging"
-                    ? T("狀態：背景處理中… 可按 F4 關閉，不卡畫面",
-                        "Status: working in background - F4 may close")
+                    ? T("狀態：自動匯入中… 可按 F4 關閉，不卡畫面",
+                        "Status: auto-importing - F4 may close")
+                : busy
+                    ? T("狀態：背景匯入中… 可按 F4 關閉，不卡畫面",
+                        "Status: importing in background - F4 may close")
                 : bstat.state == "done"
-                    ? T("status: done — 按 F4 關閉",
-                        "status: done - press F4 to close")
+                    ? T("status: done — 按 F4 關閉", "status: done - press F4 to close")
                 : bstat.state == "error"
                     ? T("狀態：出錯，看上方說明，F4 關閉",
                         "Status: error, see above, F4 to close")
-                    : T("狀態：等待拖放 — F4 關閉",
-                        "Status: waiting for a drop - F4 to close");
+                    : T("狀態：等待拖放，辨識到自動匯入 — F4 關閉",
+                        "Status: waiting for a drop, auto-imports - F4 to close");
             drawText(fitText(bar, 1160, 23), 56, 712, 23,
                      bstat.state == "done" ? ui::OK : ui::ACCENT);
         }
@@ -2483,9 +2580,24 @@ int main(int argc, char **argv) {
         fillRect(0, 758, 1280, 1, ui::BORDER);
         {
             const char *foot = T(
-                "↑↓ 選擇   Enter 啟動   F1 說明   F2 設定   F4 Builder   F5 重新掃描   Esc 清除／離開",
-                "Up/Down   Enter launch   F1 Help   F2 Settings   F4 Builder   F5 Rescan   Esc clear/quit");
+                "↑↓ 選擇   Enter 啟動   F1 說明   F2 設定   F4 輔助   F5 重新掃描   Esc 清除／離開",
+                "Up/Down   Enter launch   F1 Help   F2 Settings   F4 Assist   F5 Rescan   Esc clear/quit");
             drawText(foot, (1280 - textWidth(foot, 20)) / 2, 768, 20, ui::MUTED);
+            if (scr == SCR_MENU && bstat.state != "idle") {
+                const char *hint =
+                    bstat.state == "building" || bstat.state == "staging"
+                        ? T("匯入中…", "Importing...")
+                    : bstat.state == "awaiting-confirm"
+                        ? T("匯入待確認：F4", "Update waiting: F4")
+                    : bstat.state == "done"
+                        ? T("匯入完成：F4", "Import done: F4")
+                    : bstat.state == "error"
+                        ? T("匯入出錯：F4", "Update error: F4") : "";
+                if (hint[0])
+                    drawText(hint, 1256 - textWidth(hint, 18), 770, 18,
+                             bstat.state == "done" ? ui::OK :
+                             bstat.state == "error" ? ui::BAD : ui::ACCENT);
+            }
         }
         SDL_RenderPresent(g_ren);
 

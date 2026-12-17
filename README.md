@@ -1,7 +1,7 @@
 # RetroDOS recomp
 
 DOS 與 PC-98 都是 recomp（重編譯），不是模擬器；RetroX68K EMU 才是模擬器。
-新版 RetroDOS 合併 RetroPC98 與 Engine Builder：共用 GUI、共用 GameDB，
+新版 RetroDOS 合併 RetroPC98 與 輔助匯入：共用 GUI、共用 GameDB，
 以 `platform` 欄位區分 DOS / PC-98。
 
 > 本 repo 只放程式碼與文件，不含遊戲、BIOS、ROM、字型、封面或執行檔
@@ -10,20 +10,24 @@ DOS 與 PC-98 都是 recomp（重編譯），不是模擬器；RetroX68K EMU 才
 ## 功能
 
 - 選單：DOS + PC-98 同一清單、platform 徽章、Enter 直接啟動不跳確認框，
-  媒體在就放行。F1 說明、F2 逐款設定、F3 語言、F4 Builder Area、F5 重掃。
+  媒體在就放行。F1 說明、F2 逐款設定、F3 語言、F4 輔助、F5 重掃。
 - F2 平台分開：DOS 與 PC-98 設定各記各的；PC-98 不出現 Sound Blaster 等
   不適用列，音樂來源為自動 / FM 內建 / MIDI 外接 / MT-32 模擬。
-- F4 Builder Area：拖目錄 / zip / 映像（dim/hdi/hdf/img/fdi 等）/
+- F4 輔助：拖目錄 / zip / 映像（dim/hdi/hdf/img/fdi 等）/
   MT-32 ROM / DOS/V 字型 / PC-98 BIOS 字型進來，先複製到 `input\` 工作區
-  辨識，狀態欄說明判定平台，Enter 確認 build；遊戲 zip 解壓到
+  辨識，辨識到會自動匯入，不用按 Enter，狀態欄說明判定平台與結果；遊戲 zip 解壓到
   `GAME\dos\<代號>\` 或 `GAME\pc98\<代號>\`，ROM 放
   `engines\rom\mt32\`、`engines\rom\pc98\`、`engines\rom\dosv\`；
   認不得的告知後於關閉時刪除，input 複本完成後刪除，原始檔不動；
   完成狀態欄寫 `status: done`，提早關 F4 背景繼續運行。
+  PC-98 的 FDI／HDI／HDM／D88 映像會解出實際檔案到
+  `GAME\pc98\<代號>\`，不保留整顆映像，沒用到的空間不佔硬碟；
+  舊資料夾裡放映像仍相容啟動。解不出的映像會誠實失敗、寫 log、
+  保留 input，修正後重新拖入或重開 F4 會自動重試，不假裝 done。匯入失敗的詳細原因寫在 `logs\`。
 - MIDI per-game 原音源：FM 內建、GM/GS 送外接裝置（依名稱，如 USB MIDI /
   SC-8850）、MT-32 走 munt 模擬（`engines-src/mt32synth/`，ROM 自備，
   缺 ROM 只提示不擋）。
-- GameDB：`gamedb.json` 共用一份，Builder 依已導入資料記錄
+- GameDB：`gamedb.json` 共用一份，輔助依已導入資料記錄
   imported / media / support_files；未知遊戲只新增 intake，不猜欄位。
 - 畫面嚴格 4:3，Alt+Enter 全螢幕；金手指 CAPS / F12（支援的遊戲）。
 
@@ -31,27 +35,87 @@ DOS 與 PC-98 都是 recomp（重編譯），不是模擬器；RetroX68K EMU 才
 
 ```
 GAME\dos\<代號>\     DOS 遊戲（自備）
-GAME\pc98\<代號>\    PC-98 遊戲／映像（自備；舊 GAME\<代號> 相容）
+GAME\pc98\<代號>\    PC-98 遊戲檔案（自備；映像匯入時解出，舊映像相容）
 engines\dos\         DOS 引擎（自行建置）
 engines\pc98\        PC-98 引擎（自行建置）
 engines\rom\mt32\    MT-32 ROM（自備）
 engines\rom\pc98\    PC-98 BIOS + 字型（自備）
 engines\rom\dosv\    DOS/V 字型（自備）
-input\               Builder 工作區（複本完成後刪除）
-Builder\             F4 Builder Area 核心
+input\               輔助工作區（複本完成後刪除）
+Aux\                 F4 輔助核心
 saves\<代號>\        統一存檔 overlay，不動原始遊戲檔案
 ```
 
 ## 原始碼
 
 - `src/RetroDOS.cpp`：合併版前端（DOS+PC98、F1/F2/F3/F4/F5）。
-- `Builder/`：Builder Area 辨識 / 匯入核心與 UI 原型。
+- `Aux/`：F4 輔助辨識 / 匯入核心；`--support-list` 依 gamedb.json
+  與引擎池重新產生下方支援清單（不要手寫清單段落）。
 - `pc98/`：原 RetroPC98 runtime、RetroClabs、Info、licenses（已併入本 repo）。
 - `engines-src/dos/legend/`：金庸群俠傳 HLE（Python）。
 - `engines-src/mt32synth/`：MT-32 模擬橋接（munt_oxide）。
 - `gamedb/`、`gamedb.json`：共用 GameDB。
 - `docs-sdlpal/`：SDLPAL 整合 patch、GPL-3.0 LICENSE、AUTHORS。
 - `THIRD_PARTY.md`：第三方元件與授權清單。
+
+<!-- SUPPORT-LIST:BEGIN (generated from gamedb.json + engine pool; do not hand-edit) -->
+## 目前支援清單（support）
+
+目前支援清單內的遊戲，皆已確認可進入遊戲畫面並操作；惟尚未完整檢驗全程流程，個別遊戲可能仍有未完成之處。本清單不是「正式可玩完成品」清單；列入只表示 GameDB 有記錄、且 `engines\` 裡有對應引擎，F4「輔助」能匯入並啟動。未檢驗全程包含中後期、戰鬥、存讀檔、結局、實機手感；未完的款項在程度欄標明。不在清單上的遊戲目前未支援，F4「輔助」會誠實失敗（status: error、寫 log、保留 input），不假裝能玩。
+
+### DOS（29 款）
+
+| 代號 | 中文名 | 目前程度 |
+|---|---|---|
+| RICH2 | 大富翁2 | 已進遊戲畫面、可操作（headless）；未檢驗全過程 |
+| SWDA | 軒轅劍外傳 楓之舞 | 已進遊戲畫面、可操作（headless）；未檢驗全過程 |
+| SWD2 | 軒轅劍貳 | 已進遊戲畫面、可操作（實機確認）；未檢驗全過程 |
+| YMD | 妖魔道 | 已進遊戲畫面、可操作（headless）；未檢驗全過程 |
+| PEVIL | 魔道子 | 已進遊戲畫面、可操作（實機確認）；未檢驗全過程 |
+| DOR | 失落的封印 | 已進遊戲畫面、可操作（headless）；未檢驗全過程 |
+| MG1 | 魔神戰記1 | 已進遊戲畫面、可操作（headless）；未檢驗全過程 |
+| MG2 | 魔神戰記2 | 已進遊戲畫面、可操作（headless）；未檢驗全過程 |
+| DIF | 雷射坦克 | 已進遊戲畫面、可操作（headless）；未檢驗全過程 |
+| AIR | 爆笑出擊 | 已進遊戲畫面、可操作（headless）；未檢驗全過程 |
+| DIF2 | 幻象雷電 | 已進遊戲畫面、可操作（headless）；未檢驗全過程 |
+| ANGEL | 天使帝國 | 已進遊戲畫面、可操作（headless）；未檢驗全過程 |
+| ANGEL2 | 天使帝國2 | 未完：已進遊戲畫面、可操作程度有限；未檢驗全過程 |
+| BATTLEEU | 坦克大決戰 | 已進遊戲畫面、可操作（headless）；未檢驗全過程 |
+| FD | 炎龍騎士團 | 已進遊戲畫面、可操作（headless）；未檢驗全過程 |
+| PAL | 仙劍奇俠傳 | 已進遊戲畫面、可操作（實機確認）；未檢驗全過程 |
+| MAGIC | 魔法世紀 | 已進遊戲畫面、可操作（headless）；未檢驗全過程 |
+| MAGIC2 | 魔法世紀2 | 已進遊戲畫面、可操作（headless）；未檢驗全過程 |
+| UK | 聊齋誌異之幽谷傳奇 | 已進遊戲畫面、可操作（headless）；未檢驗全過程 |
+| 4R3 | 四川省3 天府之國 | 已進遊戲畫面、可操作（headless）；未檢驗全過程 |
+| DKS | 魔武王 | 已進遊戲畫面、可操作（headless）；未檢驗全過程 |
+| RS2 | RS-2 | 已進遊戲畫面、可操作（headless）；未檢驗全過程 |
+| SNOW | 魔法公主大冒險 | 已進遊戲畫面、可操作（headless）；未檢驗全過程 |
+| DAWNRAID | 拂曉攻擊 | 已進遊戲畫面、可操作（headless）；未檢驗全過程 |
+| SANGO2 | 三國志武將爭霸2 | 已進遊戲畫面、可操作（headless）；未檢驗全過程 |
+| KOUKAI | 大航海時代 | 未完：已進遊戲畫面、可操作程度有限；未檢驗全過程 |
+| ETIN | 倚天屠龍記 | 已進遊戲畫面、可操作（headless）；未檢驗全過程 |
+| TOUGH | 格鬥悍將 | 未完：已進遊戲畫面、可操作程度有限；未檢驗全過程（SC-8850／DIG／速度手感未驗完） |
+| LEGEND | 金庸群俠傳 | 未完：已進遊戲畫面、可操作程度有限；未檢驗全過程（戰鬥、存讀檔往返、速度未完） |
+
+### PC-98（13 款）
+
+| 代號 | 中文名 | 目前程度 |
+|---|---|---|
+| TMIX | 突擊美少女 | 已進遊戲畫面、可操作（實機確認）；未檢驗全過程 |
+| RUSTY | Rusty | 已進遊戲畫面、可操作（實機確認）；未檢驗全過程 |
+| KOUKAI2 | 大航海時代2 | 未完：已進遊戲畫面、可操作程度有限；未檢驗全過程 |
+| KOUKAI1 | 大航海時代1 | 未完：已進遊戲畫面、可操作程度有限；未檢驗全過程 |
+| PM2 | 美少女夢工場2 | 未完：已進遊戲畫面、可操作程度有限；未檢驗全過程 |
+| PD2D | POWER DoLLS 2 DASH | 未完：已進遊戲畫面、可操作程度有限；未檢驗全過程 |
+| TAIKOU2 | 太閤立志傳2 | 未完：已進遊戲畫面、可操作程度有限；未檢驗全過程 |
+| TEK | 提督之決斷 | 未完：已進遊戲畫面、可操作程度有限；未檢驗全過程 |
+| LIBERTY | 獨立戰爭 | 未完：已進遊戲畫面、可操作程度有限；未檢驗全過程 |
+| BANDIT | 水滸傳・天命之誓 | 未完：已進遊戲畫面、可操作程度有限；未檢驗全過程（intake，選單文字等未完） |
+| KHAN | 成吉思汗・蒼狼與白牝鹿 | 未完：已進遊戲畫面、可操作程度有限；未檢驗全過程（實機與長線未驗完） |
+| SAN | 三國志 Ver.2 | 未完：已進遊戲畫面、可操作程度有限；未檢驗全過程（intake，未完） |
+| MACROSS | 超時空要塞 | 未完：已進遊戲畫面、可操作程度有限；未檢驗全過程（intake，未完） |
+
+<!-- SUPPORT-LIST:END -->
 
 ## 致謝（感謝前輩）
 

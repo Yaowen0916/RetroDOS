@@ -1,7 +1,7 @@
 # RetroDOS recomp
 
 DOS 與 PC-98 都是 recomp（重編譯），不是模擬器；RetroX68K EMU 才是模擬器。
-新版 RetroDOS 合併 RetroPC98 與 輔助匯入：共用 GUI、共用 GameDB，
+新版 RetroDOS 合併 RetroPC98 共用 GUI、共用 GameDB，
 以 `platform` 欄位區分 DOS / PC-98。
 
 > 本 repo 只放程式碼與文件，不含遊戲、BIOS、ROM、字型、封面或執行檔

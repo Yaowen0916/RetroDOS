@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""RetroDOS 輔助匯入 (F4) - shared RetroDOS + RetroPC98.
+"""RetroDOS 輔助匯入 (F1) - shared RetroDOS + RetroPC98.
 
 Chang input workflow (2026-12-16, auto-import 2026-12-17): dropped
 items are first copied into the input/ work area; classification by
 filename + content decides the destination; recognised items import
 automatically in the background -- no Enter confirmation (Chang:
-pressing Enter felt clumsy).  The F4 status bar reports what was
+pressing Enter felt clumsy).  The F1 status bar reports what was
 found and the result.  Recognised ROMs
 only (PC-98 BIOS/font, DOS/V font, MT-32) are placed; unrecognised
-items are reported and their input copies are deleted when F4 closes.
+items are reported and their input copies are deleted when F1 closes.
 Imported items' input copies are deleted too -- input/ is a work area,
-never storage.  Closing F4 early does not stop a running build.
+never storage.  Closing F1 early does not stop a running build.
 
 Drop / pass: game folders, .zip, disk images (.dim/.hdi/.hdf/.img/.fdi/
 .hdm/.d88/.xdf), MT-32 ROMs, DOS/V fonts, PC-98 BIOS/font ROMs.
@@ -119,11 +119,11 @@ def render_support_markdown(db, root=ROOT):
              "目前支援清單內的遊戲，皆已確認可進入遊戲畫面並操作；"
              "惟尚未完整檢驗全程流程，個別遊戲可能仍有未完成之處。"
              "本清單不是「正式可玩完成品」清單；列入只表示 GameDB 有記錄、"
-             "且 `engines\\` 裡有對應引擎，F4「輔助」能匯入並啟動。"
+             "且 `engines\\` 裡有對應引擎，F1「輔助」能匯入並啟動。"
              "未檢驗全程包含中後期、戰鬥、存讀檔、結局、實機手感；"
              "未完的款項在程度欄標明。"
-             "不在清單上的遊戲目前未支援，F4「輔助」會誠實失敗"
-             "（status: error、寫 log、保留 input），不假裝能玩。", ""]
+             "不在清單上的遊戲目前未支援，F1「輔助」不會匯入"
+             "原因寫進 log，input 複本保留。", ""]
     for plat, label in (("DOS", "DOS"), ("PC98", "PC-98")):
         lines += [f"### {label}（{len(sup[plat])} 款）", "",
                   "| 代號 | 中文名 | 目前程度 |", "|---|---|---|"]
@@ -475,10 +475,119 @@ def _peek_images(items):
         total += sum(size for _rel, size in files)
     return names, count, total, error
 
+
+# ---------- old RetroDOS directory reorganise ----------
+def _db_game(db, code, plat=None):
+    code=str(code).upper()
+    for g in db.get("games",[]):
+        if g["code"].upper()==code and (not plat or str(g.get("platform") or "").upper()==str(plat).upper()):
+            return g
+    return None
+
+def _force_game_plan(plan, code, plat, db):
+    g=_db_game(db,code,plat) or _db_game(db,code)
+    if g:
+        plan=dict(plan); plan["code"]=g["code"]; plan["platform"]=g["platform"]
+        plan["matched"]=True; plan["dest"]=f"GAME/{plat_dir(g['platform'])}/{g['code']}/"
+        if plan.get("media_kind")=="image":
+            plan["dest"]+=Path(plan["src"]).name
+    plan["no_overwrite"]=True
+    return plan
+
+def _game_subplans(game_root, db):
+    out=[]
+    if not game_root or not Path(game_root).is_dir(): return out
+    game_root=Path(game_root)
+    for plat_name,plat in (("dos","DOS"),("pc98","PC98")):
+        d=game_root/plat_name
+        if d.is_dir():
+            for code_dir in sorted(x for x in d.iterdir() if x.is_dir()):
+                if any(x.is_file() and x.name!="PUT-FILES-HERE.txt" for x in code_dir.rglob("*")):
+                    out.append(_force_game_plan(plan_path(code_dir,db),code_dir.name,plat,db))
+    for code_dir in sorted(x for x in game_root.iterdir() if x.is_dir() and x.name.lower() not in ("dos","pc98")):
+        if any(x.is_file() and x.name!="PUT-FILES-HERE.txt" for x in code_dir.rglob("*")):
+            g=_db_game(db,code_dir.name)
+            out.append(_force_game_plan(plan_path(code_dir,db),code_dir.name,(g or {}).get("platform"),db))
+    return out
+
+def _old_root_plan(p, db):
+    p=Path(p); base=None; game_root=None
+    if (p/"GAME").is_dir(): base,game_root=p,p/"GAME"
+    elif p.name.upper()=="GAME": game_root=p
+    elif (p/"dos").is_dir() or (p/"pc98").is_dir(): game_root=p
+    elif p.name.lower() in ("dos","pc98"):
+        plat="DOS" if p.name.lower()=="dos" else "PC98"; subs=[]
+        for code_dir in sorted(x for x in p.iterdir() if x.is_dir()):
+            if any(x.is_file() and x.name!="PUT-FILES-HERE.txt" for x in code_dir.rglob("*")):
+                subs.append(_force_game_plan(plan_path(code_dir,db),code_dir.name,plat,db))
+        if subs:
+            return {"src":str(p),"kind":"old-root","code":None,"platform":"-","matched":True,"files":sum(x.get("files",0) for x in subs),"dest":"GAME/dos|pc98/<code>/","media_kind":"dir","subplans":subs,"no_overwrite":True}
+    else:
+        cands=[]
+        for d in p.rglob("GAME"):
+            if d.is_dir() and len(d.relative_to(p).parts)<=3 and ((d/"dos").is_dir() or (d/"pc98").is_dir()):
+                cands.append(d)
+        if len(cands)==1: game_root=cands[0]; base=game_root.parent
+    subs=[]
+    if game_root is not None:
+        subs=_game_subplans(game_root,db)
+        if base is not None:
+            rom=base/"engines"/"rom"
+            if rom.is_dir():
+                for f in sorted(x for x in rom.rglob("*") if x.is_file() and x.name!="PUT-FILES-HERE.txt"):
+                    kind,dest=classify_name(f.name,f.stat().st_size)
+                    if kind in ("mt32","bios","font"):
+                        subs.append({"src":str(f),"kind":"copy-file","code":None,"platform":"-","matched":True,"files":1,"dest":f"{dest}/{f.name}","media_kind":"support","no_overwrite":True,"support_kind":kind})
+            for name in ("saves","Info"):
+                d=base/name
+                if d.is_dir() and any(x.is_file() and x.name!="PUT-FILES-HERE.txt" for x in d.rglob("*")):
+                    subs.append({"src":str(d),"kind":"copy-tree","code":None,"platform":"-","matched":True,"files":sum(1 for x in d.rglob("*") if x.is_file()),"dest":name+"/","media_kind":"support","no_overwrite":True})
+        if subs:
+            return {"src":str(p),"kind":"old-root","code":None,"platform":"-","matched":True,
+                    "files":sum(x.get("files",0) for x in subs),"dest":"GAME/dos|pc98/<code>/",
+                    "media_kind":"dir","subplans":subs,"no_overwrite":True}
+    # Generic folder containing several game folders: split, never
+    # treat the whole container as one game (the reported bug).
+    child=[]
+    for d in sorted(x for x in p.iterdir() if x.is_dir()):
+        try: pl=plan_path(d,db)
+        except Exception: continue
+        if pl.get("matched") and pl.get("code"): child.append(_force_game_plan(pl,pl["code"],pl["platform"],db))
+    if len({x["code"] for x in child})>=2:
+        return {"src":str(p),"kind":"old-root","code":None,"platform":"-","matched":True,
+                "files":sum(x.get("files",0) for x in child),"dest":"GAME/dos|pc98/<code>/",
+                "media_kind":"dir","subplans":child,"no_overwrite":True}
+    return None
+
+def _safe_write(dest, data):
+    dest=Path(dest)
+    if dest.exists():
+        return "same" if dest.read_bytes()==data else "conflict"
+    dest.parent.mkdir(parents=True,exist_ok=True); dest.write_bytes(data); return "copied"
+
+def _safe_copy_file(src,dest):
+    src,dest=Path(src),Path(dest)
+    if dest.exists():
+        return "same" if sha16(src)==sha16(dest) else "conflict"
+    dest.parent.mkdir(parents=True,exist_ok=True); shutil.copy2(src,dest); return "copied"
+
+def _safe_copy_tree(src,dest,skip=()):
+    src,dest=Path(src),Path(dest); copied=same=0; conflicts=[]
+    for f in sorted(x for x in src.rglob("*") if x.is_file()):
+        rel=f.relative_to(src)
+        if str(rel) in skip or rel.as_posix() in skip: continue
+        r=_safe_copy_file(f,dest/rel)
+        if r=="copied": copied+=1
+        elif r=="same": same+=1
+        else: conflicts.append(rel.as_posix())
+    return copied,same,conflicts
+
 def plan_path(p, db):
     """Return a plan dict; no filesystem writes."""
     p = Path(p)
     if p.is_dir():
+        old=_old_root_plan(p,db)
+        if old: return old
         files = [x for x in sorted(p.rglob("*")) if x.is_file()]
         names = [str(x.relative_to(p)) for x in files]
         has_img = any(x.suffix.lower() in PC98_IMG for x in files)
@@ -573,14 +682,14 @@ def plan_path(p, db):
             plan["extract_zips"] = extract_zips
             plan["support_members"] = support_members
         if zip_error:
-            plan["error"] = zip_error + "；input 複本保留，修正後重新拖入或重開 F4 會自動重試"
+            plan["error"] = zip_error + "；input 複本保留，修正後重新拖入或重開 F1 會自動重試"
         if img_files and plat_dir(plat) == "pc98":
             plan["extract_images"] = [str(x.relative_to(p))
                                       for x in sorted(img_files)]
             plan["source_size"] = sum(x.stat().st_size for x in img_files)
             plan["extracted_size"] = inner_size
             if img_error:
-                plan["error"] = img_error + "；input 複本保留，修正後重新拖入或重開 F4 會自動重試"
+                plan["error"] = img_error + "；input 複本保留，修正後重新拖入或重開 F1 會自動重試"
         return plan
     kind, dest = classify_name(p.name, p.stat().st_size if p.exists() else 0)
     if kind in ("mt32", "bios", "font"):
@@ -602,7 +711,7 @@ def plan_path(p, db):
                     "media_kind": "dir", "extract_images": [p.name],
                     "source_size": len(data), "extracted_size": total}
             if error:
-                plan["error"] = error + "；input 複本保留，修正後重新拖入或重開 F4 會自動重試"
+                plan["error"] = error + "；input 複本保留，修正後重新拖入或重開 F1 會自動重試"
             return plan
         m = detect([p.name], db, p.suffix.lower() in PC98_IMG)
         code = m[0][1]["code"] if m else "UNKNOWN-" + p.stem.upper()
@@ -659,7 +768,7 @@ def plan_path(p, db):
                 plan["source_size"] = img_source
                 plan["extracted_size"] = inner_size
                 if img_error:
-                    plan["error"] = img_error + "；input 複本保留，修正後重新拖入或重開 F4 會自動重試"
+                    plan["error"] = img_error + "；input 複本保留，修正後重新拖入或重開 F1 會自動重試"
             return plan
         if support and len(support) >= max(1, len(names) - 2):
             return {"src": str(p), "kind": "support-zip", "code": None,
@@ -677,7 +786,7 @@ def plan_path(p, db):
             plan["source_size"] = img_source
             plan["extracted_size"] = inner_size
             if img_error:
-                plan["error"] = img_error + "；input 複本保留，修正後重新拖入或重開 F4 會自動重試"
+                plan["error"] = img_error + "；input 複本保留，修正後重新拖入或重開 F1 會自動重試"
         return plan
     if kind == "game":
         code = "UNKNOWN-" + re.sub(r"[^A-Z0-9]+", "-", p.stem.upper()).strip("-")
@@ -748,9 +857,32 @@ def import_plan(plan, db, root):
         return "skipped (unknown, not imported)"
     if plan["kind"] == "encrypted-zip":
         raise RuntimeError(plan.get("error", "zip 有加密，無法解壓"))
+    if plan["kind"] == "old-root":
+        done=[]; failed=[]
+        for sub in plan.get("subplans",[]):
+            try: done.append(import_plan(sub,db,root))
+            except Exception as e: failed.append(f"{sub.get('code') or Path(sub['src']).name}: {e}")
+        log_event(f"old-root reorganised done={len(done)} failed={len(failed)} src={src}")
+        if failed:
+            raise RuntimeError("舊目錄重整部分失敗（成功的不重覆寫）："+"; ".join(failed))
+        return "🟢 舊目錄重整完成："+"; ".join(done)
+    if plan["kind"] in ("copy-file","copy-tree"):
+        dest=root/plan["dest"]
+        if plan["kind"]=="copy-file":
+            r=_safe_copy_file(src,dest)
+            if plan.get("support_kind") and r!="conflict":
+                record_support(db,plan["support_kind"],plan["dest"],src.stat().st_size,sha16(src))
+            log_event(f"copy-file {src} -> {plan['dest']} {r}")
+            return f"🟢 {plan['dest']}（{r}，衝突不覆寫）" if r=="conflict" else f"🟢 {plan['dest']}"
+        copied,same,conflicts=_safe_copy_tree(src,dest)
+        log_event(f"copy-tree {src} -> {plan['dest']} copied={copied} same={same} conflicts={conflicts}")
+        return f"🟢 {plan['dest']} 複製{copied}檔、相同{same}檔"+(f"、衝突保留原檔：{', '.join(conflicts)}" if conflicts else "")
     if plan["kind"] in ("mt32", "bios", "font"):
         dest = root / plan["dest"]; dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src, dest)
+        if plan.get("no_overwrite"):
+            r=_safe_copy_file(src,dest)
+            if r=="conflict": return f"🟢 {plan['dest']} 已有不同內容，保留原檔不覆寫"
+        else: shutil.copy2(src, dest)
         record_support(db, plan["kind"], plan["dest"], src.stat().st_size, sha16(src))
         return f"support -> {plan['dest']}"
     if plan["kind"] == "support-zip":
@@ -774,9 +906,9 @@ def import_plan(plan, db, root):
         raise RuntimeError(
             f"沒有對應引擎：{plan['code']} 未對應 GameDB 或尚未支援，"
             f"判定 {plan['platform']}、{plan['files']} 檔；不能 build、還不能玩。"
-            "input 複本保留，等支援後重開 F4 會自動重試，或按 Backspace 取消刪除複本")
+            "input 複本保留，等支援後重開 F1 會自動重試，或按 Backspace 取消刪除複本")
     if not (root / eng).exists():
-        raise FileNotFoundError(f"引擎池缺少 {eng}，input 複本保留，補齊後重開 F4 會自動重試")
+        raise FileNotFoundError(f"引擎池缺少 {eng}，input 複本保留，補齊後重開 F1 會自動重試")
     dest = root / plan["dest"]
     extract_stats = []
     extract_set = set(plan.get("extract_images") or [])
@@ -795,8 +927,9 @@ def import_plan(plan, db, root):
                 if strip and parts and parts[0] == strip: parts = parts[1:]
                 if not parts or ".." in parts: continue  # zip-slip guard
                 out = dest.joinpath(*parts)
-                out.parent.mkdir(parents=True, exist_ok=True)
-                out.write_bytes(z.read(i))
+                if plan.get("no_overwrite"): _safe_write(out,z.read(i))
+                else:
+                    out.parent.mkdir(parents=True, exist_ok=True); out.write_bytes(z.read(i))
             for member in sorted(extract_set,
                                  key=lambda n: Path(n).name):
                 extract_stats.append(extract_pc98_image(
@@ -816,8 +949,11 @@ def import_plan(plan, db, root):
             return [n for n in names
                     if str(rel / n) in skip
                     or (rel / n).as_posix() in skip]
-        shutil.copytree(src, dest, dirs_exist_ok=True,
-                        ignore=_ignore if skip else None)  # merge
+        if plan.get("no_overwrite"):
+            _safe_copy_tree(src,dest,skip)
+        else:
+            shutil.copytree(src, dest, dirs_exist_ok=True,
+                            ignore=_ignore if skip else None)  # merge
         for rel in sorted(extract_set, key=lambda n: Path(n).name):
             extract_stats.append(extract_pc98_image(
                 (src / rel).read_bytes(), Path(rel).name, dest))
@@ -844,14 +980,17 @@ def import_plan(plan, db, root):
                         parts = parts[1:]
                     if not parts or ".." in parts: continue
                     out = dest.joinpath(*parts)
-                    out.parent.mkdir(parents=True, exist_ok=True)
-                    out.write_bytes(z.read(i))
+                    if plan.get("no_overwrite"): _safe_write(out,z.read(i))
+                    else:
+                        out.parent.mkdir(parents=True, exist_ok=True); out.write_bytes(z.read(i))
                 for s in plan.get("support_members", []):
                     if s["member"] not in z.namelist():
                         continue
                     d = root / s["dest"]
-                    d.parent.mkdir(parents=True, exist_ok=True)
-                    data = z.read(s["member"]); d.write_bytes(data)
+                    data = z.read(s["member"])
+                    if plan.get("no_overwrite"): _safe_write(d,data)
+                    else:
+                        d.parent.mkdir(parents=True, exist_ok=True); d.write_bytes(data)
                     record_support(db, s["kind"], s["dest"],
                                    len(data), sha16_bytes(data))
     elif plan["kind"] == "image" and extract_set:
@@ -859,8 +998,9 @@ def import_plan(plan, db, root):
         extract_stats.append(extract_pc98_image(
             src.read_bytes(), src.name, dest))
     elif plan["kind"] in ("image", "game-file"):
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src, dest)
+        if plan.get("no_overwrite"): _safe_copy_file(src,dest)
+        else:
+            dest.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(src, dest)
     (root / "saves" / plan["code"]).mkdir(parents=True, exist_ok=True)
     dest = root / plan["dest"]
     info = root / "Info" / f"{plan['code']}.ini"
@@ -875,7 +1015,7 @@ def import_plan(plan, db, root):
     extract = root / "Info" / f"{plan['code']}.gamedb.json"
     extract.write_text(json.dumps(rec, ensure_ascii=False, indent=1), encoding="utf-8")
     log_event(f"imported {plan['code']} platform={plan['platform']} dest={plan['dest']} engine={eng} extract=Info/{plan['code']}.gamedb.json")
-    msg = (f"game -> {plan['dest']} (GameDB imported=true, engine={eng}, "
+    msg = (f"🟢 game -> {plan['dest']} (GameDB imported=true, engine={eng}, "
            f"extract=Info/{plan['code']}.gamedb.json)")
     if extract_stats:
         source = sum(s["size"] for s in extract_stats)
@@ -896,7 +1036,7 @@ def import_plan(plan, db, root):
             msg += f"；同名不同內容保留先到的一份：{', '.join(conflicts)}"
     return msg
 
-# ---------- input work area / status (F4 page) ----------
+# ---------- input work area / status (F1 page) ----------
 def write_status(state, lines, items=None):
     STATUS_JSON.parent.mkdir(parents=True, exist_ok=True)
     data = {"state": state, "lines": lines, "items": items or [],
@@ -934,11 +1074,16 @@ def describe(plan):
     name = Path(plan["src"]).name
     if plan["kind"] == "encrypted-zip":
         return f"發現遊戲 zip {name}，判定 {plan['platform']}（{plan['code']}），但 zip 有加密，無法解壓；請先自行解壓成目錄再拖進來"
+    if plan["kind"] == "old-root":
+        names="、".join(x.get("code") or Path(x["src"]).name for x in plan.get("subplans",[]))
+        return f"發現舊目錄 {name}，遞迴重整 {len(plan.get('subplans',[]))} 項（{names}）→ GAME\\dos|pc98\\<code>，只複製不刪、衝突不覆寫"
+    if plan["kind"] in ("copy-file","copy-tree"):
+        return f"發現 {name} → {plan['dest']}（只複製不刪、衝突不覆寫）"
     if plan["kind"] in ("game-dir", "game-zip", "image", "game-file"):
         plat = "PC-98" if plat_dir(plan["platform"]) == "pc98" else "DOS"
         what = {"game-dir": "遊戲目錄", "game-zip": "遊戲 zip",
                 "image": "磁碟映像", "game-file": "遊戲主程式"}[plan["kind"]]
-        known = plan["code"] if plan["matched"] else plan["code"] + "（未對應 GameDB、沒有引擎，尚不能玩；會誠實失敗並保留 input）"
+        known = plan["code"] if plan["matched"] else plan["code"] + "（未對應 GameDB、沒有引擎，尚不能玩，不會匯入，input 複本保留）"
         line = f"發現{what} {name}，判定 {plat}（{known}）→ {plan['dest']}"
         if plan.get("extract_zips"):
             line += ("；目錄內 zip（"
@@ -959,7 +1104,7 @@ def describe(plan):
         if plan["kind"] == "font" and "pc98" in plan["dest"]:
             label = "PC-98 字型"
         return f"發現 {label} {name}，認識 → {plan['dest']}"
-    return f"認不得 {name}，用不到，不會匯入；F4 關閉後刪除 input 複本"
+    return f"認不得 {name}，用不到，不會匯入；F1 關閉後刪除 input 複本"
 
 def status_lines(m, tail):
     lines = [describe(it["plan"]) for it in m["items"] if it.get("plan")]
@@ -988,6 +1133,14 @@ def stage_paths(paths):
                                         "dest": "(not imported)",
                                         "media_kind": "unknown"}})
             continue
+        if src.is_dir():
+            try: preplan=plan_path(src,load_db())
+            except Exception: preplan=None
+            if preplan and preplan.get("kind")=="old-root":
+                token="__external__"+re.sub(r"[^A-Za-z0-9_-]+","_",src.name)+"-"+hashlib.sha256(str(src.resolve()).encode()).hexdigest()[:8]
+                if not any(it.get("staged")==token for it in m["items"]):
+                    m["items"].append({"staged":token,"original":str(src),"src_path":str(src),"external":True,"state":"awaiting-confirm","plan":preplan})
+                continue
         try:
             inside = src.resolve().is_relative_to(INPUT_DIR.resolve())
         except AttributeError:
@@ -1011,10 +1164,10 @@ def plan_manifest(m):
     for it in m["items"]:
         if it["state"] in ("staged",) and it.get("staged"):
             try:
-                it["plan"] = plan_path(INPUT_DIR / it["staged"], db)
+                it["plan"] = plan_path(it.get("src_path") or (INPUT_DIR / it["staged"]), db)
             except Exception as e:
                 log_event(f"ERROR plan {it['staged']}: {e} input retained for retry")
-                it["plan"] = {"src": str(INPUT_DIR / it["staged"]),
+                it["plan"] = {"src": str(it.get("src_path") or (INPUT_DIR / it["staged"])),
                               "kind": "encrypted-zip", "code": None,
                               "platform": "?", "matched": False, "files": 0,
                               "dest": "(not imported)", "media_kind": "unknown",
@@ -1030,13 +1183,13 @@ def plan_manifest(m):
            for it in m["items"]):
         if LOCK_PATH.exists():
             write_status("building", status_lines(m, [
-                "已收到，排隊自動匯入中…可按 F4 關閉，背景繼續。"]),
+                "已收到，排隊自動匯入中…可按 F1 關閉，背景繼續。"]),
                 [it["plan"] for it in m["items"]])
         confirm_import()
         return load_manifest()
     if m["items"]:
         write_status("error", status_lines(m, [
-            "沒有認識的東西，不會匯入。按 F4 關閉，用不到的 input 複本會刪除。"]),
+            "沒有認識的東西，不會匯入。按 F1 關閉，用不到的 input 複本會刪除。"]),
             [it["plan"] for it in m["items"]])
     else:
         write_status("idle", ["把遊戲目錄、zip、映像、ROM 或字型拖進來，辨識到會自動匯入。"])
@@ -1055,14 +1208,15 @@ def plan_input():
     if any(it["state"] in ("staged", "awaiting-confirm", "error")
            for it in m["items"]):
         # New manual drops plan + auto-import; retained failures
-        # auto-retry on F4 open (no Enter needed).
+        # auto-retry on F1 open (no Enter needed).
         return plan_manifest(m)
     if not m["items"]:
         write_status("idle", ["把遊戲目錄、zip、映像、ROM 或字型拖進來，辨識到會自動匯入。",
-                              "也可以先把檔案放進 input 資料夾，再按 F4。"])
+                              "也可以先把檔案放進 input 資料夾，再按 F1。"])
     return m
 
 def delete_staged(it):
+    if it.get("external"): return
     name = it.get("staged")
     if not name or name in KEEP_INPUT:
         return
@@ -1094,9 +1248,9 @@ def confirm_import():
           for it in m["items"]:
             if it["state"] in ("awaiting-confirm", "error") and it.get("staged"):
                 try:
-                    it["plan"] = plan_path(INPUT_DIR / it["staged"], db)
+                    it["plan"] = plan_path(it.get("src_path") or (INPUT_DIR / it["staged"]), db)
                 except Exception as e:
-                    it["plan"] = {"src": str(INPUT_DIR / it["staged"]),
+                    it["plan"] = {"src": str(it.get("src_path") or (INPUT_DIR / it["staged"])),
                                   "kind": "encrypted-zip", "code": None,
                                   "platform": "?", "matched": False,
                                   "files": 0, "dest": "(not imported)",
@@ -1111,7 +1265,7 @@ def confirm_import():
             break
           first_pass = False
           log_event(f"auto-import start items={len(todo)}")
-          write_status("building", status_lines(m, ["自動匯入中…（不用按 Enter，可按 F4 關閉，背景繼續）"]),
+          write_status("building", status_lines(m, ["自動匯入中…（不用按 Enter，可按 F1 關閉，背景繼續）"]),
                        [it["plan"] for it in m["items"]])
           for it in todo:
               if delay:
@@ -1124,7 +1278,7 @@ def confirm_import():
                   it["state"] = "done"; done.append(msg)
                   delete_staged(it)  # input copy deleted after import
               except Exception as e:  # keep copy for retry, log it
-                  it["state"] = "error"; done.append(f"失敗 {it['staged']}: {e}（input 複本保留，修正後重新拖入或重開 F4 會自動重試）")
+                  it["state"] = "error"; done.append(f"失敗 {it['staged']}: {e}（input 複本保留，修正後重新拖入或重開 F1 會自動重試）")
                   log_event(f"ERROR {it['staged']}: {e} input retained for retry")
               # Merge items staged by a concurrent drop so saving
               # here never clobbers the queue.
@@ -1139,7 +1293,7 @@ def confirm_import():
         tail = [f"status: {'error' if errors else 'done'}", f"耗時 {elapsed:.2f} 秒"] + done
         log_event(f"auto-import finish state={'error' if errors else 'done'} elapsed={elapsed:.2f}s")
         if unknown:
-            tail.append("用不到的還在 input，按 F4 關閉後刪除。")
+            tail.append("用不到的還在 input，按 F1 關閉後刪除。")
         write_status("error" if errors else "done", status_lines(m, tail),
                      [it["plan"] for it in m["items"]])
         if CLOSE_FLAG.exists():
@@ -1155,7 +1309,7 @@ def confirm_import():
     return 0
 
 def close_input(after_build=False):
-    """F4 closed: delete unknown input copies; never stop a build."""
+    """F1 closed: delete unknown input copies; never stop a build."""
     if LOCK_PATH.exists() and not after_build:
         CLOSE_FLAG.parent.mkdir(parents=True, exist_ok=True)
         CLOSE_FLAG.write_text("1", encoding="utf-8")
@@ -1167,14 +1321,14 @@ def close_input(after_build=False):
         if it["state"] in ("unknown", "done"):
             delete_staged(it)
         elif it["state"] == "awaiting-confirm":
-            kept.append(it)  # queued/failed: keep, auto-retry on F4 open
+            kept.append(it)  # queued/failed: keep, auto-retry on F1 open
         elif it["state"] == "error":
             kept.append(it)
     m["items"] = kept
     save_manifest(m)
     if kept:
         write_status("error", status_lines(m, [
-            "失敗的 input 複本保留：修正後重開 F4 會自動重試，或按 Backspace 取消並刪除複本。"]),
+            "失敗的 input 複本保留：修正後重開 F1 會自動重試，或按 Backspace 取消並刪除複本。"]),
             [it["plan"] for it in kept])
     else:
         if after_build:
@@ -1226,9 +1380,9 @@ def main(argv):
     paths = [a for a in argv if not a.startswith("--")]
     if not paths:
         print("Usage: aux_area.py [--dry-run] <folder|zip|image|rom|font> ...")
-        print("F4 page: --stage <paths> / --plan-input / --confirm / --close")
+        print("F1 page: --stage <paths> / --plan-input / --confirm / --close")
         print("README support list: --support-list (generated from gamedb.json + engine pool)")
-        print("Windows: press F4 輔助 in RetroDOS and drop files there")
+        print("Windows: press F1 輔助 in RetroDOS and drop files there")
         return 0
     db = load_db()
     plans = [plan_path(p, db) for p in paths]
@@ -1251,10 +1405,10 @@ def main(argv):
 if __name__ == "__main__":
     try:
         sys.exit(main(sys.argv[1:]))
-    except Exception as e:  # honest failure in the F4 status, never silent
+    except Exception as e:  # report the failure in the F1 status, never silent
         try:
             write_status("error", [f"輔助匯入失敗：{e}",
-                                   "檔案沒有匯入；按 F4 返回選單，或修正後重開 F4。"])
+                                   "檔案沒有匯入；按 F1 返回選單，或修正後重開 F1。"])
             log_event(f"ERROR aux main: {e}")
         except Exception:
             pass

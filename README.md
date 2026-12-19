@@ -10,20 +10,21 @@ DOS 與 PC-98 都是 recomp（重編譯），不是模擬器；RetroX68K EMU 才
 ## 功能
 
 - 選單：DOS + PC-98 同一清單、platform 徽章、Enter 直接啟動不跳確認框，
-  媒體在就放行。F1 說明、F2 逐款設定、F3 語言、F4 輔助、F5 重掃。
+  媒體在就放行。F1 輔助、F2 逐款設定、F3 語言、F4 說明、F5 重新掃描。
+  還沒偵測到任何遊戲時，啟動會直接開啟 F1 輔助畫面，拖檔案進來即可。
 - F2 平台分開：DOS 與 PC-98 設定各記各的；PC-98 不出現 Sound Blaster 等
   不適用列，音樂來源為自動 / FM 內建 / MIDI 外接 / MT-32 模擬。
-- F4 輔助：拖目錄 / zip / 映像（dim/hdi/hdf/img/fdi 等）/
+- F1 輔助：拖目錄 / zip / 映像（dim/hdi/hdf/img/fdi 等）/
   MT-32 ROM / DOS/V 字型 / PC-98 BIOS 字型進來，先複製到 `input\` 工作區
   辨識，辨識到會自動匯入，不用按 Enter，狀態欄說明判定平台與結果；遊戲 zip 解壓到
   `GAME\dos\<代號>\` 或 `GAME\pc98\<代號>\`，ROM 放
   `engines\rom\mt32\`、`engines\rom\pc98\`、`engines\rom\dosv\`；
   認不得的告知後於關閉時刪除，input 複本完成後刪除，原始檔不動；
-  完成狀態欄寫 `status: done`，提早關 F4 背景繼續運行。
+  完成狀態欄寫 `status: done`，提早關 F1 背景繼續運行。
   PC-98 的 FDI／HDI／HDM／D88 映像會解出實際檔案到
   `GAME\pc98\<代號>\`，不保留整顆映像，沒用到的空間不佔硬碟；
-  舊資料夾裡放映像仍相容啟動。解不出的映像會誠實失敗、寫 log、
-  保留 input，修正後重新拖入或重開 F4 會自動重試，不假裝 done。匯入失敗的詳細原因寫在 `logs\`。
+  舊資料夾裡放映像仍相容啟動。解不出的映像不會匯入，原因寫進 log，
+  input 複本保留，修正後重新拖入或重開 F1 會自動重試。匯入失敗的詳細原因寫在 `logs\`。
 - MIDI per-game 原音源：FM 內建、GM/GS 送外接裝置（依名稱，如 USB MIDI /
   SC-8850）、MT-32 走 munt 模擬（`engines-src/mt32synth/`，ROM 自備，
   缺 ROM 只提示不擋）。
@@ -42,14 +43,14 @@ engines\rom\mt32\    MT-32 ROM（自備）
 engines\rom\pc98\    PC-98 BIOS + 字型（自備）
 engines\rom\dosv\    DOS/V 字型（自備）
 input\               輔助工作區（複本完成後刪除）
-Aux\                 F4 輔助核心
+Aux\                 F1 輔助核心
 saves\<代號>\        統一存檔 overlay，不動原始遊戲檔案
 ```
 
 ## 原始碼
 
 - `src/RetroDOS.cpp`：合併版前端（DOS+PC98、F1/F2/F3/F4/F5）。
-- `Aux/`：F4 輔助辨識 / 匯入核心；`--support-list` 依 gamedb.json
+- `Aux/`：F1 輔助辨識 / 匯入核心；`--support-list` 依 gamedb.json
   與引擎池重新產生下方支援清單（不要手寫清單段落）。
 - `pc98/`：原 RetroPC98 runtime、RetroClabs、Info、licenses（已併入本 repo）。
 - `engines-src/dos/legend/`：金庸群俠傳 HLE（Python）。
@@ -61,7 +62,7 @@ saves\<代號>\        統一存檔 overlay，不動原始遊戲檔案
 <!-- SUPPORT-LIST:BEGIN (generated from gamedb.json + engine pool; do not hand-edit) -->
 ## 目前支援清單（support）
 
-目前支援清單內的遊戲，皆已確認可進入遊戲畫面並操作；惟尚未完整檢驗全程流程，個別遊戲可能仍有未完成之處。本清單不是「正式可玩完成品」清單；列入只表示 GameDB 有記錄、且 `engines\` 裡有對應引擎，F4「輔助」能匯入並啟動。未檢驗全程包含中後期、戰鬥、存讀檔、結局、實機手感；未完的款項在程度欄標明。不在清單上的遊戲目前未支援，F4「輔助」會誠實失敗（status: error、寫 log、保留 input），不假裝能玩。
+目前支援清單內的遊戲，皆已確認可進入遊戲畫面並操作；惟尚未完整檢驗全程流程，個別遊戲可能仍有未完成之處。本清單不是「正式可玩完成品」清單；列入只表示 GameDB 有記錄、且 `engines\` 裡有對應引擎，F1「輔助」能匯入並啟動。未檢驗全程包含中後期、戰鬥、存讀檔、結局、實機手感；未完的款項在程度欄標明。不在清單上的遊戲目前未支援，F1「輔助」不會匯入（status: error、原因寫進 log、保留 input 複本）。
 
 ### DOS（29 款）
 
@@ -106,16 +107,14 @@ saves\<代號>\        統一存檔 overlay，不動原始遊戲檔案
 | KOUKAI2 | 大航海時代2 | 未完：已進遊戲畫面、可操作程度有限；未檢驗全過程 |
 | KOUKAI1 | 大航海時代1 | 未完：已進遊戲畫面、可操作程度有限；未檢驗全過程 |
 | PM2 | 美少女夢工場2 | 未完：已進遊戲畫面、可操作程度有限；未檢驗全過程 |
-| PD2D | POWER DoLLS 2 DASH | 未完：已進遊戲畫面、可操作程度有限；未檢驗全過程（MT-32 模擬選項已接通，音色待實機確認） |
+| PD2D | POWER DoLLS 2 DASH | 未完：已進遊戲畫面、可操作程度有限；未檢驗全過程 |
 | TAIKOU2 | 太閤立志傳2 | 未完：已進遊戲畫面、可操作程度有限；未檢驗全過程 |
 | TEK | 提督之決斷 | 未完：已進遊戲畫面、可操作程度有限；未檢驗全過程 |
 | LIBERTY | 獨立戰爭 | 未完：已進遊戲畫面、可操作程度有限；未檢驗全過程 |
 | BANDIT | 水滸傳・天命之誓 | 未完：已進遊戲畫面、可操作程度有限；未檢驗全過程（intake，選單文字等未完） |
 | KHAN | 成吉思汗・蒼狼與白牝鹿 | 未完：已進遊戲畫面、可操作程度有限；未檢驗全過程（實機與長線未驗完） |
-| SAN | 三國志 Ver.2 | 未完：已進遊戲畫面、可操作程度有限；未檢驗全過程（2026-12-17 磁碟保護解密修復，headless 進主選單；標題大字鏡像未修） |
-| MACROSS | 超時空要塞 | 已進遊戲畫面、可操作（實機確認 2026-12-17）；未檢驗全過程（HDI 子目錄檔案表修復） |
-
-2026-12-17/18 更新：MACROSS 錯誤碼 5 修復（實機 OK）、SAN 磁碟保護解密、MT-32 模擬選項接通 PD2D（SANGO2 亦可選 MT-32）、GUI 統一 1280x720。
+| SAN | 三國志 Ver.2 | 未完：已進遊戲畫面、可操作程度有限；未檢驗全過程（intake，未完） |
+| MACROSS | 超時空要塞 | 未完：已進遊戲畫面、可操作程度有限；未檢驗全過程（intake，未完） |
 
 <!-- SUPPORT-LIST:END -->
 

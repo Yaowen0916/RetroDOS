@@ -1,4 +1,8 @@
 // RetroDOS v1.65 -- unified DOS recompilation launcher (ScummVM-style).
+// F-key sync 2026-12-19 (same on all Retro menus): F1 Assist,
+// F2 Settings, F3 Language, F4 Help, F5 Rescan.  With no games
+// detected at startup the Assist screen opens straight away
+// (RETRODOS_SCREEN overrides).
 // UX P0+P1 2026-12-15: menu remembers last selection + scroll page
 // (RetroDOS.ini [RetroDOS] LastGame/LastIndex/LastPage; returning
 // from a game stays in place, reopening restores it); status badge
@@ -29,7 +33,7 @@
 // theme shared across the Retro frontends (palette + panel/border/
 // accent-bar helpers below), left list / right cover, Chinese title
 // primary (code/year demoted to the sub-line), larger fonts
-// (list 28px, 10 per page -- matches the F1 text), F1/F2 restyled
+// (list 28px, 10 per page -- matches the F4 help text), F4/F2 restyled
 // to the same theme.  No behaviour/settings/env changes.
 // v1.61: DOS/V L1 font server (INT 15h AX=5000h magic far call +
 // INT 10h AX=1800h, mode 72h/country 0051h/lead-byte/cp932) in all
@@ -44,7 +48,8 @@
 // hints, semantic input, separated+validated saves.  No SDLPAL
 // code was copied (GPL discipline); concepts and field layout only.
 // One user-facing executable: detects known game directories, shows a
-// menu (left list / right cover+info), F1 help, F2 per-game settings
+// menu (left list / right cover+info), F1 Assist, F4 help,
+// F2 per-game settings
 // (sound / MIDI device / filter / pad / cheat / original SETUP),
 // and direct launch via `RetroDOS -Rich2`.  Game engines live in
 // engines\<game>.exe (native recompilations, user-supplied game files,
@@ -331,9 +336,9 @@ static void popUtf8(std::string &s) {
 }
 
 // ---------- status badge + player-language sub-line (UX P0+P1) ----------
-// Paused set mirrors the F1 support list (paused, not deleted);
+// Paused set mirrors the support list (paused, not deleted);
 // FD2 was abandoned (DOS/4GW) and its engine does not ship, so it
-// is honestly "not ready" even when media is present.
+// shows as "not ready" even when media is present.
 static bool pausedGame(const char *code) {
     const char *paused[] = {"EVILAND", "DFORCE", "PM", "PM2"};
     for (auto c : paused) if (ieq(code, c)) return true;
@@ -353,11 +358,11 @@ static const char *statusLabel(GameStatus st) {
     case GS_PLAYABLE: return T("可玩", "Playable");
     case GS_MISSING:  return T("缺媒體", "Missing files");
     case GS_PAUSED:   return T("暫停", "Paused");
-    default:          return T("未就緒", "Not ready");
+    default:          return T("還不能玩", "Not playable yet");
     }
 }
 // Music route in player language, from the current F2 setting
-// (honest: "auto" does not claim a route the game may not have).
+// ("auto" does not claim a route the game may not have).
 static const char *musicLabel(const Game &g) {
     switch (g.music) {
     case 2: return T("MIDI 外接", "External MIDI");
@@ -619,7 +624,7 @@ static void detectGames() {
             }
         }
         if (!g.found && ieq(g.platform, "PC98")) {
-            // PC-98 media: F4 extracts FDI/HDI/HDM/D88 to real files
+            // PC-98 media: F1 Assist extracts FDI/HDI/HDM/D88 to real files
             // in GAME/pc98/<CODE>/ (found by detect file above, engine
             // reads the extracted folder); old folders still holding
             // whole images also count as found (engine merges A/B
@@ -956,7 +961,7 @@ static int launchGame(Game &g, const char *programOverride = nullptr) {
     }
     if (effMusic == 4) {
         // munt MT-32 emulation (LGPL; thanks to the munt project).
-        // ROMs are user-supplied in engines/mt32/ (輔助 F4 imports
+        // ROMs are user-supplied in engines/mt32/ (輔助 F1 imports
         // them there); missing ROM = one log line, launch NOT blocked,
         // engine falls back to FM.
         std::string romDir = g_root + "engines/rom/mt32";
@@ -972,7 +977,7 @@ static int launchGame(Game &g, const char *programOverride = nullptr) {
         if (FILE *lf = fopen((g_root + "RetroDOS.log").c_str(), "ab")) {
             fprintf(lf, "music MT32 %s: munt emulation, ROM dir=%s %s\n",
                     g.code, romDir.c_str(),
-                    romOk ? "(ROM found)" : "(no MT-32 ROM in engines\\rom\\mt32 -- press F4 Assist to import your own ROM; FM fallback, launch not blocked)");
+                    romOk ? "(ROM found)" : "(no MT-32 ROM in engines\\rom\\mt32 -- press F1 Assist to import your own ROM; FM fallback, launch not blocked)");
             fclose(lf);
         }
     }
@@ -1075,7 +1080,7 @@ static int launchGame(Game &g, const char *programOverride = nullptr) {
         }
     }
     // Fonts (Chang 2026-12-16): DOS/V font engines/rom/dosv/,
-    // PC-98 BIOS+font engines/rom/pc98/ (輔助 F4 imports there;
+    // PC-98 BIOS+font engines/rom/pc98/ (輔助 F1 imports there;
     // user-supplied only).  Old engines/font/<plat> read as fallback
     // only when the rom/ dir is empty.  Missing font = one log
     // line, launch NOT blocked.
@@ -1092,7 +1097,7 @@ static int launchGame(Game &g, const char *programOverride = nullptr) {
         putenv(strdup(("RETRO_PLATFORM=" + std::string(g.platform)).c_str()));
         if (!fontOk)
             if (FILE *lf = fopen((g_root + "RetroDOS.log").c_str(), "ab")) {
-                fprintf(lf, "font %s: no font in %s -- press F4 Assist to import your own %s font; built-in glyphs used, launch not blocked\n",
+                fprintf(lf, "font %s: no font in %s -- press F1 Assist to import your own %s font; built-in glyphs used, launch not blocked\n",
                         g.code, fontDir.c_str(), g.platform);
                 fclose(lf);
             }
@@ -1491,12 +1496,12 @@ static void clearCoverCache() {
 }
 
 
-// ---------- F4 Assist / input work area (Chang 2026-12-16) ----------
+// ---------- F1 Assist / input work area (Chang 2026-12-16) ----------
 // Dropped items are copied by Aux/aux_area.py into input/,
 // classified there, and imported automatically -- no Enter
 // confirmation (Chang 2026-12-17: pressing Enter felt clumsy).
 // The aux runs as a detached background process
-// and reports through Aux/status.txt, so closing F4 early never
+// and reports through Aux/status.txt, so closing F1 early never
 // blocks the menu and never stops a running build.
 static void ensureDir(const std::string &p) {
 #ifdef _WIN32
@@ -1651,23 +1656,23 @@ static void drawWrapped(const std::string &s, int x, int y, int maxW, float px, 
     if (!line.empty()) flush();
 }
 
-// F1 help: one screen, player language only (zh/en). No feature
+// F4 help: one screen, player language only (zh/en). No feature
 // history, no support-list wall; paused is explained in one line.
 static const char *HELP_LINES_ZH[] = {
-    "RetroDOS recomp 說明 (F1)",
+    "RetroDOS recomp 說明 (F4)",
     "DOS 與 PC-98 都是 recomp（重編譯），不是模擬器；RetroX68K EMU 才是模擬器。",
     "",
     "選單",
     "  ↑↓ 選擇，Enter 啟動，Esc 清除搜尋／離開",
     "  滑鼠點選／滾輪翻頁也可以",
-    "  F1 說明　F2 設定　F3 語言　F4 輔助　F5 重新掃描",
+    "  F1 輔助　F2 設定　F3 語言　F4 說明　F5 重新掃描",
     "  DOS 與 PC-98 同一選單，徽章標平台；Enter 直接啟動",
     "  直接打字搜尋中文名或代號（如 軒轅、swd），Backspace 刪字",
     "  PgUp/PgDn 翻頁",
     "",
     "遊戲檔案（自備）",
-    "  按 F4，把遊戲、ROM、BIOS、字型拖進「輔助」，匯入到目錄並記錄 GameDB",
-    "  辨識到會自動匯入，不用按 Enter；狀態欄看判定與結果，done 後 F4 關閉；支援清單看 README.md",
+    "  按 F1，把遊戲、ROM、BIOS、字型拖進「輔助」，匯入到目錄並記錄 GameDB",
+    "  辨識到會自動匯入，不用按 Enter；狀態欄看判定與結果，done 後按 F1 關閉；支援清單看 README.md",
     "  也可以自己放進 GAME\\dos\\<代號>\\ 或 GAME\\pc98\\<代號>\\，放好按 F5",
     "  標「暫停」的遊戲目前不能玩；「缺媒體」就是還沒放檔案",
     "",
@@ -1681,26 +1686,26 @@ static const char *HELP_LINES_ZH[] = {
     "",
     "設定",
     "  MIDI 裝置、濾鏡、滑鼠、手把都在 F2 設定",
-    "  MT-32 遊戲走 munt 模擬（ROM 自備放 engines\\rom\\mt32，F4 匯入）",
-    "  字型放 engines\\rom\\dosv（DOS/V）或 rom\\pc98（PC98，F4 匯入，缺字型不擋啟動）",
+    "  MT-32 遊戲走 munt 模擬（ROM 自備放 engines\\rom\\mt32，F1 匯入）",
+    "  字型放 engines\\rom\\dosv（DOS/V）或 rom\\pc98（PC98，F1 匯入，缺字型不擋啟動）",
     "  仙劍奇俠傳用 SDLPAL 引擎，MIDI 在 F2 選裝置",
     "",
-    "RetroDOS 不含遊戲，請自備合法副本。Esc／F1 返回",
+    "RetroDOS 不含遊戲，請自備合法副本。Esc／F4 返回",
 };
 static const char *HELP_LINES_EN[] = {
-    "RetroDOS recomp Help (F1)",
+    "RetroDOS recomp Help (F4)",
     "DOS and PC-98 here are recompiled engines, not an emulator; RetroX68K EMU is the emulator.",
     "",
     "Menu",
     "  Up/Down select, Enter launch, Esc clear search / quit",
     "  Mouse click / wheel paging works too",
-    "  F1 Help   F2 Settings   F3 Language   F4 Assist   F5 Rescan",
+    "  F1 Assist   F2 Settings   F3 Language   F4 Help   F5 Rescan",
     "  Type to search by name or code (e.g. swd), Backspace deletes",
     "  PgUp/PgDn page",
     "",
     "Game files (bring your own)",
-    "  Press F4 Assist and drop games, ROMs, BIOS or fonts to import into folders and record GameDB",
-    "  Recognised files import automatically, no Enter needed; F4 closes when done; support list in README.md",
+    "  Press F1 Assist and drop games, ROMs, BIOS or fonts to import into folders and record GameDB",
+    "  Recognised files import automatically, no Enter needed; F1 closes when done; support list in README.md",
     "  Or put games in GAME\\dos\\<CODE>\\ or GAME\\pc98\\<CODE>\\, then F5",
     "  \"Paused\" games cannot be played yet; \"No media\" = no files yet",
     "",
@@ -1715,7 +1720,7 @@ static const char *HELP_LINES_EN[] = {
     "  MIDI device, filter, mouse and gamepad are in F2",
     "  PAL uses the SDLPAL engine; pick its MIDI device in F2",
     "",
-    "RetroDOS ships no games; bring your own copy. Esc/F1 back",
+    "RetroDOS ships no games; bring your own copy. Esc/F4 back",
 };
 
 enum Screen { SCR_MENU, SCR_HELP, SCR_SETTINGS, SCR_AUX };
@@ -1806,7 +1811,7 @@ int main(int argc, char **argv) {
     std::vector<Game*> shown;   // allShown filtered by the search text
     std::string search;
     int sel = 0, page = 0;
-    const int PER_PAGE = 10; // 10/page: larger 28px rows (F1 text already said 每頁十款)
+    const int PER_PAGE = 10; // 10/page: larger 28px rows (help text already said 每頁十款)
     // Rebuild the filtered list.  Any search change restarts selection
     // at the first match (page 1), so sel/page can never point past
     // the end of a shrunken list.
@@ -1858,6 +1863,7 @@ int main(int argc, char **argv) {
         sel = shown.empty() ? 0 : std::min(std::max(sel, 0), (int)shown.size() - 1);
     }
     Screen scr = SCR_MENU;
+    bool screenSpecified = getenv("RETRODOS_SCREEN") != nullptr;
     if (const char *s = getenv("RETRODOS_SCREEN")) {
         if (!strcmp(s, "help")) scr = SCR_HELP;
         else if (!strcmp(s, "settings")) scr = SCR_SETTINGS;
@@ -1887,8 +1893,8 @@ int main(int argc, char **argv) {
             lastChangeTick = SDL_GetTicks();
         }
     };
-    // F4 Assist state: status polled from Aux/status.txt;
-    // the aux process is detached, so early F4 close is fine.
+    // F1 Assist state: status polled from Aux/status.txt;
+    // the aux process is detached, so early F1 close is fine.
     AuxStatus bstat = readAuxStatus();
     Uint64 bstatTick = 0;
     std::vector<std::string> dropCollect;
@@ -1897,7 +1903,7 @@ int main(int argc, char **argv) {
         ensureDir(g_root + "input");
         if (!spawnAux({"--plan-input"})) { // adopt manual input/ drops
             bstat.state = "error";
-            bstat.lines = {"找不到輔助匯入（Aux\\aux_area.py 或 Python），檔案沒有匯入。按 F4 返回選單。"};
+            bstat.lines = {"找不到輔助匯入（Aux\\aux_area.py 或 Python），檔案沒有匯入。按 F1 返回選單。"};
         }
         bstatTick = SDL_GetTicks(); // keep the error visible one poll cycle
     };
@@ -1905,9 +1911,19 @@ int main(int argc, char **argv) {
         spawnAux({"--close"}); // deletes unknown input copies;
                                    // a running build keeps going
         scr = SCR_MENU;
-        detectGames(); refilter(true);
+        detectGames();
+        allShown.clear();
+        for (auto &gg : g_games)
+            if (gg.found || gg.dirOnly) allShown.push_back(&gg);
+        refilter(true);
     };
-    if (scr == SCR_AUX) { ensureDir(g_root + "input"); }
+    // No games detected yet: open Assist straight away, so the
+    // first thing a new player sees is where to drop their files
+    // (same as pressing F1, incl. adopting manual input/ drops).
+    // RETRODOS_SCREEN, when set, overrides this (dev/screenshots;
+    // e.g. RETRODOS_SCREEN=menu keeps the empty menu up).
+    if (!screenSpecified && allShown.empty()) openAux();
+    else if (scr == SCR_AUX) { ensureDir(g_root + "input"); }
     bool textInputOn = false;   // SDL text input (IME) only in the menu
 
     while (running) {
@@ -1924,7 +1940,11 @@ int main(int argc, char **argv) {
             std::string prev = bstat.state;
             bstat = readAuxStatus();
             if (prev == "building" && bstat.state == "done") {
-                detectGames(); refilter(true); // new game in menu
+                detectGames();
+                allShown.clear();
+                for (auto &gg : g_games)
+                    if (gg.found || gg.dirOnly) allShown.push_back(&gg);
+                refilter(true); // new game in menu
             }
         }
         SDL_Event ev;
@@ -1988,8 +2008,8 @@ int main(int argc, char **argv) {
                     popUtf8(search); refilter();
                 }
                 else if (k == SDLK_F3) { g_lang = !g_lang; saveSettings(); }
-                else if (k == SDLK_F1) { scr = SCR_HELP; helpScroll = 0; }
-                else if (k == SDLK_F4) openAux();
+                else if (k == SDLK_F4) { scr = SCR_HELP; helpScroll = 0; }
+                else if (k == SDLK_F1) openAux();
                 else if (k == SDLK_F5) {
                     // Rescan (UX P0 next step for missing files):
                     // re-detect media/engines/saves/Info/covers and
@@ -2038,11 +2058,11 @@ int main(int argc, char **argv) {
             } else if (scr == SCR_AUX) {
                 // No Enter confirmation: recognised drops import
                 // automatically in the background (aux_area.py).
-                if (k == SDLK_F4 || k == SDLK_ESCAPE) closeAux();
+                if (k == SDLK_F1 || k == SDLK_ESCAPE) closeAux();
                 else if (k == SDLK_BACKSPACE && bstat.state != "building")
                     spawnAux({"--cancel"});
             } else if (scr == SCR_HELP) {
-                if (k == SDLK_ESCAPE || k == SDLK_F1) scr = SCR_MENU;
+                if (k == SDLK_ESCAPE || k == SDLK_F4) scr = SCR_MENU;
                 else if (k == SDLK_UP) helpScroll = std::max(0, helpScroll - 1);
                 else if (k == SDLK_DOWN) helpScroll++;
             } else if (scr == SCR_SETTINGS) {
@@ -2148,7 +2168,7 @@ int main(int argc, char **argv) {
         drawText("v1.65", 28 + textWidth("RetroDOS recomp ", 40), 24, 22, ui::FAINT);
         char pageBuf[96];
         int pages = shown.empty() ? 1 : (int)((shown.size() + PER_PAGE - 1) / PER_PAGE);
-        snprintf(pageBuf, sizeof pageBuf, T("第 %d / %d 頁（%d 款）    F1 說明   F2 設定   繁體中文 · F3→English","Page %d / %d (%d games)    F1 Help   F2 Settings   English · F3→繁體中文"),
+        snprintf(pageBuf, sizeof pageBuf, T("第 %d / %d 頁（%d 款）    F1 輔助   F2 設定   F4 說明   繁體中文 · F3→English","Page %d / %d (%d games)    F1 Assist   F2 Settings   F4 Help   English · F3→繁體中文"),
                  page + 1, pages, (int)shown.size());
         drawText(pageBuf, 1280 - 28 - textWidth(pageBuf, 21), 22, 21, ui::MUTED);
 
@@ -2173,14 +2193,14 @@ int main(int argc, char **argv) {
             panel(24, 82, 1232, 668);
             drawText(T("未偵測到遊戲檔案", "No game files detected"),
                      60, 120, 36, ui::ACCENT);
-            drawText(T("1. 按 F4 輔助，把自備遊戲、ROM、BIOS、字型拖進來",
-                       "1. Press F4 Assist and drop your games, ROMs, BIOS or fonts"),
+            drawText(T("1. 按 F1 輔助，把自備遊戲、ROM、BIOS、字型拖進來",
+                       "1. Press F1 Assist and drop your games, ROMs, BIOS or fonts"),
                      60, 196, 26, ui::TEXT);
             drawText(T("2. 放好按 F5 重新掃描（不必重開 RetroDOS）",
                        "2. Press F5 to rescan (no need to reopen)"),
                      60, 246, 26, ui::TEXT);
-            drawText(T("3. 按 F1 看說明；也可以直接打字搜尋代號",
-                       "3. Press F1 for help; or type to search"),
+            drawText(T("3. 按 F4 看說明；也可以直接打字搜尋代號",
+                       "3. Press F4 for help; or type to search"),
                      60, 296, 26, ui::TEXT);
             drawWrapped(T("RetroDOS 是轉換工具，不含遊戲資產；偵測到主程式後，"
                           "遊戲會以「可玩」徽章出現在選單。",
@@ -2321,13 +2341,13 @@ int main(int argc, char **argv) {
                         g->code + "\\" + g->detect;
             } else if (gst == GS_PAUSED) {
                 line1 = std::string(statusLabel(gst)) +
-                        T(" — 目前暫停支援，見 F1 說明",
-                          " - support paused, see F1");
+                        T(" — 目前暫停支援，見 F4 說明",
+                          " - support paused, see F4");
                 line2 = std::string(T("音樂：", "Music: ")) + musicLabel(*g) +
                         T(" · 存檔：saves\\", " - Saves: saves\\") + g->code +
                         "\\" + (g->hasSave ? T("（有存檔）", " (has save)") : "");
                 line3 = dispDir + "\\" + g->detect;
-            } else { // not ready: say why, honestly
+            } else { // not ready: say why
                 line1 = std::string(statusLabel(gst)) + " — " +
                         (g->mixedAngel
                              ? T("目錄混入天使帝國2檔案（見下方）",
@@ -2336,8 +2356,8 @@ int main(int argc, char **argv) {
                              ? T("主程式被 Windows 引擎覆蓋（見下方）",
                                  "Program overwritten by engine (below)")
                          : ieq(g->code, "FD2")
-                             ? T("此款目前未就緒，引擎未隨包",
-                                 "Not ready; engine not shipped")
+                             ? T("此款目前還不能玩，引擎沒有隨包附上",
+                                 "Not playable yet; engine not included")
                              : std::string(T("找不到引擎 engines\\",
                                              "Engine missing: engines\\")) +
                                    g->engine +
@@ -2377,24 +2397,24 @@ int main(int argc, char **argv) {
 
         if (scr == SCR_AUX) {
             panel(24, 82, 1232, 668);
-            drawText(T("F4 輔助 — 拖檔案進來，匯入到目錄並記錄 GameDB",
-                       "F4 Assist - drop files to import into folders and record GameDB"),
+            drawText(T("F1 輔助 — 拖檔案進來，匯入到目錄並記錄 GameDB",
+                       "F1 Assist - drop files to import into folders and record GameDB"),
                      56, 98, 30, ui::ACCENT);
             const char *howZh[] = {
-                "1. 把遊戲、ROM、BIOS、字型拖進來（或先放 input，再按 F4）",
+                "1. 把遊戲、ROM、BIOS、字型拖進來（或先放 input，再按 F1）",
                 "2. 辨識到會自動匯入，不用按 Enter；下方狀態欄看判定與結果",
-                "3. 完成寫 done；提早按 F4 關閉，背景繼續，選單會小提示",
-                "目前支援清單看 README.md；未支援會誠實失敗，不假裝能玩。",
+                "3. 完成寫 done；提早按 F1 關閉，背景繼續，選單會小提示",
+                "目前支援清單看 README.md；未支援的遊戲不會匯入，原因寫進 log。",
             };
             const char *howEn[] = {
-                "1. Drop games, ROMs, BIOS or fonts (or use input, then F4)",
+                "1. Drop games, ROMs, BIOS or fonts (or use input, then F1)",
                 "2. Recognised files import automatically, no Enter needed",
-                "3. Done is shown when finished; F4 may close early, it runs on",
-                "Supported games are listed in README.md; unsupported ones fail honestly.",
+                "3. Done is shown when finished; F1 may close early, it runs on",
+                "Supported games are listed in README.md; unsupported ones are not imported, and the reason is written to the log.",
             };
             const char **how = g_lang ? howEn : howZh;
             const int howCount = (int)(sizeof(howZh) / sizeof(howZh[0]));
-            static_assert(sizeof(howZh) == sizeof(howEn), "F4 help lines zh/en count");
+            static_assert(sizeof(howZh) == sizeof(howEn), "F1 help lines zh/en count");
             int hy = 140;
             for (int i = 0; i < howCount; i++, hy += 27)
                 drawText(fitText(how[i], 1160, 21), 56, hy, 21, ui::TEXT);
@@ -2432,18 +2452,18 @@ int main(int argc, char **argv) {
             fillRect(24, 700, 1232, 1, ui::ACCENT);
             std::string bar =
                 bstat.state == "awaiting-confirm"
-                    ? T("狀態：自動匯入中… 可按 F4 關閉，不卡畫面",
-                        "Status: auto-importing - F4 may close")
+                    ? T("狀態：自動匯入中… 可按 F1 關閉，不卡畫面",
+                        "Status: auto-importing - F1 may close")
                 : busy
-                    ? T("狀態：背景匯入中… 可按 F4 關閉，不卡畫面",
-                        "Status: importing in background - F4 may close")
+                    ? T("狀態：背景匯入中… 可按 F1 關閉，不卡畫面",
+                        "Status: importing in background - F1 may close")
                 : bstat.state == "done"
-                    ? T("status: done — 按 F4 關閉", "status: done - press F4 to close")
+                    ? T("status: done — 按 F1 關閉", "status: done - press F1 to close")
                 : bstat.state == "error"
-                    ? T("狀態：出錯，看上方說明，F4 關閉",
-                        "Status: error, see above, F4 to close")
-                    : T("狀態：等待拖放，辨識到自動匯入 — F4 關閉",
-                        "Status: waiting for a drop, auto-imports - F4 to close");
+                    ? T("狀態：出錯，看上方說明，按 F1 關閉",
+                        "Status: error, see above, F1 to close")
+                    : T("狀態：等待拖放，辨識到自動匯入 — 按 F1 關閉",
+                        "Status: waiting for a drop, auto-imports - F1 to close");
             drawText(fitText(bar, 1160, 23), 56, 712, 23,
                      bstat.state == "done" ? ui::OK : ui::ACCENT);
         }
@@ -2580,19 +2600,19 @@ int main(int argc, char **argv) {
         fillRect(0, 758, 1280, 1, ui::BORDER);
         {
             const char *foot = T(
-                "↑↓ 選擇   Enter 啟動   F1 說明   F2 設定   F4 輔助   F5 重新掃描   Esc 清除／離開",
-                "Up/Down   Enter launch   F1 Help   F2 Settings   F4 Assist   F5 Rescan   Esc clear/quit");
+                "↑↓ 選擇   Enter 啟動   F1 輔助   F2 設定   F3 語言   F4 說明   F5 重新掃描   Esc 清除／離開",
+                "Up/Down   Enter launch   F1 Assist   F2 Settings   F3 Language   F4 Help   F5 Rescan   Esc clear/quit");
             drawText(foot, (1280 - textWidth(foot, 20)) / 2, 768, 20, ui::MUTED);
             if (scr == SCR_MENU && bstat.state != "idle") {
                 const char *hint =
                     bstat.state == "building" || bstat.state == "staging"
                         ? T("匯入中…", "Importing...")
                     : bstat.state == "awaiting-confirm"
-                        ? T("匯入待確認：F4", "Update waiting: F4")
+                        ? T("匯入待確認：F1", "Update waiting: F1")
                     : bstat.state == "done"
-                        ? T("匯入完成：F4", "Import done: F4")
+                        ? T("匯入完成：F1", "Import done: F1")
                     : bstat.state == "error"
-                        ? T("匯入出錯：F4", "Update error: F4") : "";
+                        ? T("匯入出錯：F1", "Update error: F1") : "";
                 if (hint[0])
                     drawText(hint, 1256 - textWidth(hint, 18), 770, 18,
                              bstat.state == "done" ? ui::OK :

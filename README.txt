@@ -149,3 +149,40 @@ Private research and preservation use, non-commercial.
 MIT、X68000 lift ツール）、SDLPAL チーム（仙劍エンジン）、
 neetan（RetroX68K）、gaolay（MMDSP インターフェース概念）。
 私的研究・保存用途、非商用。
+
+------------------------------------------------------------
+
+[HD 貼圖 DIY / HD Texture DIY / HD テクスチャ DIY]
+殼層 HD 貼圖不需重新 recomp，也不改遊戲核心：核心輸出原始畫面與
+狀態，殼層在渲染邊界換圖；缺圖或版本不符就用原圖，不擋啟動。
+engine 回傳素材表（id／尺寸／hash／錨點／圖層）才顯示 HD 頁，
+無回應就不顯示。貼圖包放 hd\<代號>\，含 manifest.ini 與
+textures\<id>.png（尺寸 = 原尺寸 x 整數倍率，錨點意義不變，
+動態數值維持程式繪製）。濾鏡最後套，預設中央 4:3 咖啡邊，
+永遠不拉伸。完整三語言規格留給後續 fork：
+Retro-Recomp-Toolbox repo 的 docs/hd-texture-diy.md。
+本包不含任何原版資產；貼圖包由作者自備合法檔案製作分享。
+
+Shell HD textures need no recompilation and never modify the core:
+the core outputs the original frame and state, the shell swaps art
+at the rendering boundary, and missing or mismatched art falls back
+to the original without blocking launch. The HD page appears only
+when the engine returns an asset table (id/size/hash/anchor/layer).
+Packs live in hd\<CODE>\ with manifest.ini and textures\<id>.png
+(integer scale, anchors preserved, dynamic values stay program-
+drawn). Filters apply last, central 4:3 with coffee bars by
+default, never stretched. Full trilingual DIY spec for forks:
+docs/hd-texture-diy.md in the Retro-Recomp-Toolbox repository.
+No original assets are included; packs are made by their authors
+from files they legally own.
+
+シェル HD テクスチャは再コンパイル不要で、コアも変更しません。
+コアは元の画面と状態を出力し、シェルが描画境界で絵を差し替え
+ます。欠けた絵や版違いは元絵に戻り、起動を止めません。HD
+ページは engine が素材表（id／サイズ／hash／アンカー／レイヤー）
+を返した場合だけ表示されます。パックは hd\<CODE>\ に
+manifest.ini と textures\<id>.png を置きます（整数倍率、
+アンカー維持、動的数値はプログラム描画）。フィルターは最後、
+標準は中央 4:3 コーヒーバー、引き伸ばし禁止。fork 向け三言語
+仕様：Retro-Recomp-Toolbox の docs/hd-texture-diy.md。
+原版アセットは含まれません。

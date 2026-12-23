@@ -1,6 +1,25 @@
-# RetroDOS recomp
+# RetroDOS (CHT)
 
-DOS 與 PC-98 都是 recomp（重編譯），不是模擬器；RetroX68K EMU 才是模擬器。
+RetroDOS 本身是啟動平台（launcher），不是 recomp。平台裡每一款遊戲
+走的路線不同，名稱照實標示，不混稱：
+
+- **PC-98：真 recomp。** 以 rusty-bin lift 加硬體 HLE 原生執行，
+  映像匯入時解出實際檔案，不掛磁碟機、不用換片，磁碟檢查與載入等待
+  直接移除，玩法與邏輯保持原版。字型 ROM（FONT.ROM）請自備，
+  BIOS 功能由 HLE 提供，不需要原版 BIOS 檔。
+- **DOS：多數為 DOSBox 攔截 simulation。** 原版程式在 DOSBox 裡跑，
+  殼層負責啟動、控制映射、MIDI 轉送（FM 預設，指定裝置才送 MIDI，
+  MT-32 用自備 ROM）、濾鏡與速度修正。這條路線省時間成本、穩定，
+  但改不到遊戲內部邏輯，不稱為 recomp。少數特殊遊戲走真 lift
+  （例如 Falcon、Lotus III，另有獨立專案），會在該遊戲說明中標明。
+- **外部引擎**（例如仙劍奇俠傳用 SDLPAL）照實標示引擎名稱與授權，
+  不包裝成自製 recomp。
+- RetroX68K EMU 是模擬器，名稱就寫 EMU；X68000 泡泡龍是真 recomp，
+  在 RetroDOS 選單裡以 recomp 標示。
+
+支援清單裡的「目前程度」只表示已進遊戲畫面可操作，完整流程未檢驗，
+真 recomp 與 simulation 的區別以本段與各遊戲標示為準。
+
 新版 RetroDOS 合併 RetroPC98 共用 GUI、共用 GameDB，
 以 `platform` 欄位區分 DOS / PC-98。
 

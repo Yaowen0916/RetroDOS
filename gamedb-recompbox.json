@@ -1,0 +1,204 @@
+{
+  "box": "RecompBOX",
+  "rule": "真實recomp放RecompBOX (Chang 2026-12-24定版)",
+  "route_note": "真lift recomp;完整流程未驗者照實標,不誇大",
+  "dos_recomp": [
+    {
+      "code": "pevil",
+      "name": "魔道子",
+      "platform": "dos",
+      "route": "recomp",
+      "evidence": "gen 27檔"
+    },
+    {
+      "code": "air",
+      "name": "爆笑出擊",
+      "platform": "dos",
+      "route": "recomp",
+      "evidence": "gen 20檔"
+    },
+    {
+      "code": "ymd",
+      "name": "妖魔道",
+      "platform": "dos",
+      "route": "recomp",
+      "evidence": "gen 8檔"
+    },
+    {
+      "code": "swd2",
+      "name": "軒轅劍貳",
+      "platform": "dos",
+      "route": "recomp",
+      "evidence": "gen 7檔"
+    },
+    {
+      "code": "swda",
+      "name": "楓之舞",
+      "platform": "dos",
+      "route": "recomp",
+      "evidence": "gen 5檔"
+    },
+    {
+      "code": "dor",
+      "name": "失落的封印",
+      "platform": "dos",
+      "route": "recomp",
+      "evidence": "gen 3檔"
+    },
+    {
+      "code": "rich2",
+      "name": "大富翁2",
+      "platform": "dos",
+      "route": "recomp",
+      "evidence": "gen 3檔"
+    },
+    {
+      "code": "mg1",
+      "name": "魔神戰記1",
+      "platform": "dos",
+      "route": "recomp",
+      "evidence": "gen 2檔"
+    },
+    {
+      "code": "mg2",
+      "name": "魔神戰記2",
+      "platform": "dos",
+      "route": "recomp",
+      "evidence": "gen 1檔,lift覆蓋最薄"
+    },
+    {
+      "code": "lotus",
+      "name": "Lotus III",
+      "platform": "dos",
+      "route": "recomp",
+      "status": "driving-start-steer-verified-wide-vector-mt32-sync-pending"
+    }
+  ],
+  "pc98_recomp": [
+    {
+      "code": "TMIX",
+      "name": "突擊美少女",
+      "platform": "pc98",
+      "route": "recomp",
+      "status": "full-flow-unverified"
+    },
+    {
+      "code": "RUSTY",
+      "name": "Rusty",
+      "platform": "pc98",
+      "route": "recomp",
+      "status": "full-flow-unverified"
+    },
+    {
+      "code": "KOUKAI1",
+      "name": "大航海時代1",
+      "platform": "pc98",
+      "route": "recomp",
+      "status": "full-flow-unverified"
+    },
+    {
+      "code": "KOUKAI2",
+      "name": "大航海時代2",
+      "platform": "pc98",
+      "route": "recomp",
+      "status": "full-flow-unverified"
+    },
+    {
+      "code": "PM2",
+      "name": "美少女夢工場2",
+      "platform": "pc98",
+      "route": "recomp",
+      "status": "full-flow-unverified"
+    },
+    {
+      "code": "PD2D",
+      "name": "POWER DoLLS 2 DASH",
+      "platform": "pc98",
+      "route": "recomp",
+      "status": "full-flow-unverified"
+    },
+    {
+      "code": "TAIKOU2",
+      "name": "太閤立志傳2",
+      "platform": "pc98",
+      "route": "recomp",
+      "status": "full-flow-unverified"
+    },
+    {
+      "code": "TEK",
+      "name": "提督之決斷",
+      "platform": "pc98",
+      "route": "recomp",
+      "status": "full-flow-unverified"
+    },
+    {
+      "code": "LIBERTY",
+      "name": "獨立戰爭",
+      "platform": "pc98",
+      "route": "recomp",
+      "status": "full-flow-unverified"
+    },
+    {
+      "code": "BANDIT",
+      "name": "水滸傳・天命之誓",
+      "platform": "pc98",
+      "route": "recomp",
+      "status": "full-flow-unverified"
+    },
+    {
+      "code": "KHAN",
+      "name": "成吉思汗",
+      "platform": "pc98",
+      "route": "recomp",
+      "status": "full-flow-unverified"
+    },
+    {
+      "code": "SAN",
+      "name": "三國志 Ver.2",
+      "platform": "pc98",
+      "route": "recomp",
+      "status": "full-flow-unverified"
+    },
+    {
+      "code": "MACROSS",
+      "name": "超時空要塞",
+      "platform": "pc98",
+      "route": "recomp",
+      "status": "full-flow-unverified"
+    }
+  ],
+  "x68k_recomp": [
+    {
+      "code": "BBOBBLE",
+      "name": "Bubble Bobble",
+      "platform": "x68k",
+      "route": "recomp",
+      "status": "playable-2p-verified",
+      "note": "m68krecomp lift,固定場地4:3"
+    }
+  ],
+  "excluded_unmeasured": [
+    {
+      "code": "kouryuuki",
+      "platform": "pc98",
+      "measure": -1,
+      "note": "封裝多一支,與tek是否同款未量,不列"
+    }
+  ],
+  "paused_not_listed": [
+    {
+      "name": "大航海時代II X68K",
+      "status": "paused"
+    },
+    {
+      "name": "惡魔城 X68K",
+      "status": "resting-lib-kept"
+    }
+  ],
+  "counts": {
+    "dos": 10,
+    "pc98": 13,
+    "x68k": 1,
+    "total": 24
+  }
+}

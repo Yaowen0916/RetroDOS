@@ -1,0 +1,254 @@
+{
+  "box": "RetroPC",
+  "former": "RetroDOS+RecompBOX",
+  "menu_note": "X68K設定最多為menu基準,RetroX68K EMU獨立repo",
+  "dos_lift_recomp": [
+    {
+      "code": "pevil",
+      "name": "魔道子",
+      "route": "recomp"
+    },
+    {
+      "code": "air",
+      "name": "爆笑出擊",
+      "route": "recomp"
+    },
+    {
+      "code": "ymd",
+      "name": "妖魔道",
+      "route": "recomp"
+    },
+    {
+      "code": "swd2",
+      "name": "軒轅劍貳",
+      "route": "recomp"
+    },
+    {
+      "code": "swda",
+      "name": "楓之舞",
+      "route": "recomp"
+    },
+    {
+      "code": "dor",
+      "name": "失落的封印",
+      "route": "recomp"
+    },
+    {
+      "code": "rich2",
+      "name": "大富翁2",
+      "route": "recomp"
+    },
+    {
+      "code": "mg1",
+      "name": "魔神戰記1",
+      "route": "recomp"
+    },
+    {
+      "code": "mg2",
+      "name": "魔神戰記2",
+      "route": "recomp"
+    },
+    {
+      "code": "lotus",
+      "name": "Lotus III",
+      "route": "recomp"
+    }
+  ],
+  "dos_interp_hle": [
+    {
+      "name": "angel 天使帝國1",
+      "route": "interp-hle-not-recomp-not-dosbox"
+    },
+    {
+      "name": "angel2 天使帝國2",
+      "route": "interp-hle-not-recomp-not-dosbox"
+    },
+    {
+      "name": "battleeu 坦克大決戰",
+      "route": "interp-hle-not-recomp-not-dosbox"
+    },
+    {
+      "name": "dawn 拂曉攻擊",
+      "route": "interp-hle-not-recomp-not-dosbox"
+    },
+    {
+      "name": "dif/dif2 雷射坦克",
+      "route": "interp-hle-not-recomp-not-dosbox"
+    },
+    {
+      "name": "dks 魔武王",
+      "route": "interp-hle-not-recomp-not-dosbox"
+    },
+    {
+      "name": "etin 倚天屠龍記",
+      "route": "interp-hle-not-recomp-not-dosbox"
+    },
+    {
+      "name": "fd1 炎龍騎士團",
+      "route": "interp-hle-not-recomp-not-dosbox"
+    },
+    {
+      "name": "koukai 大航海時代DOS",
+      "route": "interp-hle-not-recomp-not-dosbox"
+    },
+    {
+      "name": "magic1 魔法世紀1",
+      "route": "interp-hle-not-recomp-not-dosbox"
+    },
+    {
+      "name": "magic2 魔法世紀2",
+      "route": "interp-hle-not-recomp-not-dosbox"
+    },
+    {
+      "name": "pal1",
+      "route": "interp-hle-not-recomp-not-dosbox"
+    },
+    {
+      "name": "s4r3 四川省3",
+      "route": "interp-hle-not-recomp-not-dosbox"
+    },
+    {
+      "name": "sango2 三國志武將爭霸2",
+      "route": "interp-hle-not-recomp-not-dosbox"
+    },
+    {
+      "name": "snow 魔法公主大冒險",
+      "route": "interp-hle-not-recomp-not-dosbox"
+    },
+    {
+      "name": "tough 格鬥悍將",
+      "route": "interp-hle-not-recomp-not-dosbox"
+    },
+    {
+      "name": "uk 聊齋誌異",
+      "route": "interp-hle-not-recomp-not-dosbox"
+    },
+    {
+      "name": "rs2 RS-2",
+      "route": "interp-hle-not-recomp-not-dosbox"
+    }
+  ],
+  "pc98_recomp": [
+    {
+      "code": "TMIX",
+      "name": "突擊美少女",
+      "platform": "pc98",
+      "route": "recomp",
+      "status": "full-flow-unverified"
+    },
+    {
+      "code": "RUSTY",
+      "name": "Rusty",
+      "platform": "pc98",
+      "route": "recomp",
+      "status": "full-flow-unverified"
+    },
+    {
+      "code": "KOUKAI2",
+      "name": "大航海時代2",
+      "platform": "pc98",
+      "route": "recomp",
+      "status": "full-flow-unverified"
+    },
+    {
+      "code": "KOUKAI1",
+      "name": "大航海時代1",
+      "platform": "pc98",
+      "route": "recomp",
+      "status": "full-flow-unverified"
+    },
+    {
+      "code": "PM2",
+      "name": "美少女夢工場2",
+      "platform": "pc98",
+      "route": "recomp",
+      "status": "full-flow-unverified"
+    },
+    {
+      "code": "PD2D",
+      "name": "POWER DoLLS 2 DASH",
+      "platform": "pc98",
+      "route": "recomp",
+      "status": "full-flow-unverified"
+    },
+    {
+      "code": "TAIKOU2",
+      "name": "太閤立志傳2",
+      "platform": "pc98",
+      "route": "recomp",
+      "status": "full-flow-unverified"
+    },
+    {
+      "code": "TEK",
+      "name": "提督之決斷",
+      "platform": "pc98",
+      "route": "recomp",
+      "status": "full-flow-unverified"
+    },
+    {
+      "code": "LIBERTY",
+      "name": "獨立戰爭",
+      "platform": "pc98",
+      "route": "recomp",
+      "status": "full-flow-unverified"
+    },
+    {
+      "code": "BANDIT",
+      "name": "水滸傳・天命之誓",
+      "platform": "pc98",
+      "route": "recomp",
+      "status": "full-flow-unverified"
+    },
+    {
+      "code": "KHAN",
+      "name": "成吉思汗",
+      "platform": "pc98",
+      "route": "recomp",
+      "status": "full-flow-unverified"
+    },
+    {
+      "code": "SAN",
+      "name": "三國志 Ver.2",
+      "platform": "pc98",
+      "route": "recomp",
+      "status": "full-flow-unverified"
+    },
+    {
+      "code": "MACROSS",
+      "name": "超時空要塞",
+      "platform": "pc98",
+      "route": "recomp",
+      "status": "full-flow-unverified"
+    }
+  ],
+  "x68k_recomp": [
+    {
+      "code": "BBOBBLE",
+      "name": "Bubble Bobble",
+      "platform": "x68k",
+      "route": "recomp",
+      "status": "playable-2p-verified"
+    },
+    {
+      "code": "LOTUS3",
+      "name": "Lotus III",
+      "platform": "dos",
+      "route": "recomp",
+      "status": "menu-mt32-ok-driving-unfinished"
+    }
+  ],
+  "external": [
+    {
+      "code": "PAL",
+      "name": "仙劍奇俠傳",
+      "engine": "SDLPAL",
+      "route": "external-engine"
+    }
+  ],
+  "notes": [
+    "封裝無DOSBox 0款",
+    "幻象雷電exe未量-1",
+    "kouryuuki未量-1",
+    "PAL啟動支未量-1"
+  ]
+}

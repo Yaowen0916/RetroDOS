@@ -1,0 +1,51 @@
+{
+  "box": "RetroDOS",
+  "route": "simulation+emu",
+  "dos_simulation_names": [
+    "大富翁2",
+    "軒轅劍外傳楓之舞",
+    "軒轅劍貳",
+    "妖魔道",
+    "魔道子",
+    "失落的封印",
+    "魔神戰記1/2",
+    "雷射坦克",
+    "爆笑出擊",
+    "幻象雷電",
+    "天使帝國1/2",
+    "坦克大決戰",
+    "炎龍騎士團",
+    "魔法世紀1/2",
+    "聊齋誌異之幽谷傳奇",
+    "四川省3",
+    "魔武王",
+    "RS-2",
+    "魔法公主大冒險",
+    "拂曉攻擊",
+    "三國志武將爭霸2",
+    "大航海時代 DOS",
+    "倚天屠龍記",
+    "格鬥悍將",
+    "金庸群俠傳"
+  ],
+  "dos_simulation_count_note": "盤點稱29款,名單逐項25列(其中3列各含2款=28),差1款未量填-1待核,不猜",
+  "external_engine": [
+    {
+      "code": "PAL",
+      "name": "仙劍奇俠傳",
+      "engine": "SDLPAL",
+      "route": "external-engine"
+    }
+  ],
+  "x68k_emu": {
+    "engine": "neetan",
+    "route": "emu",
+    "shell_pages": [
+      "VIDEO",
+      "SOUND",
+      "CONTROL",
+      "DISK"
+    ],
+    "cheat": false
+  }
+}
